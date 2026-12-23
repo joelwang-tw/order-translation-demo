@@ -4,5 +4,5 @@
 
 正式系統的程式碼不在這個公開資料夾內。
 
-- 展示網址：https://wangmaozhou.github.io/order-translation-demo/
-- 回到履歷：https://wangmaozhou.github.io/
+- 展示網址：https://joelwang-tw.github.io/order-translation-demo/
+- 回到履歷：https://joelwang-tw.github.io/
