@@ -1,0 +1,1306 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>訂單轉譯測試版展示</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b100e; --bg2:#101713; --panel:#151e19; --panel2:#1a251f; --line:#26332b;
+  --ink:#eef6f0; --muted:#a9c0b1; --faint:#8ba396;
+  --green:#06c755; --lime:#b8e62e; --amber:#ffb224; --red:#ff6b5e; --blue:#5ec8e6;
+  --radius:16px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC",system-ui,-apple-system,sans-serif;line-height:1.55;font-size:15.5px;
+  -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;text-rendering:optimizeLegibility;overflow-wrap:break-word;
+  padding-bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(1px)}
+@media(prefers-reduced-motion:reduce){button:active{transform:none}}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+
+/* header */
+header{border-bottom:1px solid var(--line);background:var(--bg2)}
+.head{padding:16px 0 14px;display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;justify-content:space-between}
+.eyebrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.badge{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:700;letter-spacing:.04em}
+.badge.test{background:var(--amber);color:#241a00}
+.badge.demo{border:1px solid var(--line);color:var(--muted);font-weight:500}
+h1{margin:0;font-size:clamp(24px,6vw,38px);line-height:1.22;font-weight:900;letter-spacing:.01em;text-wrap:balance}
+h1 .hl{color:var(--lime)}
+.lede{margin:7px 0 0;color:var(--muted);max-width:620px;font-size:14.5px}
+.flow{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:13px}
+.flow span{font-size:12.5px;font-weight:700;background:var(--panel2);border:1px solid var(--line);padding:6px 11px;border-radius:999px;white-space:nowrap}
+.flow i{color:var(--faint);font-style:normal}
+.flow span.on{background:var(--green);border-color:var(--green);color:#04150a}
+
+/* desktop tabs */
+nav.tabs{display:none;gap:6px;padding:12px 0 0}
+@media(min-width:760px){
+  body{padding-bottom:40px}
+  nav.tabs{display:flex}
+  nav.bottom{display:none}
+}
+nav.tabs button{min-height:44px;padding:8px 18px;border-radius:12px 12px 0 0;border:1px solid transparent;border-bottom:none;background:transparent;color:var(--muted);font-weight:700;font-size:15px;position:relative}
+nav.tabs button[aria-selected="true"]{background:var(--bg);color:var(--ink);border-color:var(--line)}
+.count[hidden]{display:none}
+.count{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--amber);color:#241a00;font-size:12px;font-weight:900;margin-left:6px;vertical-align:2px}
+
+/* bottom nav */
+nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:40;background:rgba(16,23,19,.97);border-top:1px solid var(--line);
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+nav.bottom .row{display:grid;grid-template-columns:repeat(5,1fr);max-width:640px;margin:0 auto}
+nav.bottom button{min-height:56px;background:none;border:none;color:var(--muted);font-size:12px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;position:relative;padding:6px 2px}
+nav.bottom button svg{width:22px;height:22px}
+nav.bottom button[aria-selected="true"]{color:var(--lime)}
+nav.bottom .count{position:absolute;top:6px;right:calc(50% - 24px);margin:0}
+
+main{padding:16px 0 8px}
+section.page{display:none}
+section.page.active{display:block;animation:fade .18s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){section.page.active{animation:none}html{scroll-behavior:auto}}
+h2{font-size:19px;margin:0 0 3px;font-weight:900;text-wrap:balance}
+.sub{color:var(--muted);font-size:13.5px;margin:0 0 14px}
+
+/* KPI */
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}
+@media(min-width:760px){.kpis{grid-template-columns:repeat(4,1fr)}}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:13px 15px}
+.kpi .n{font-family:"IBM Plex Mono",monospace;font-size:29px;font-weight:600;line-height:1.15;font-variant-numeric:tabular-nums}
+.kpi .l{color:var(--muted);font-size:13px;margin-top:2px}
+.kpi.warn .n{color:var(--amber)} .kpi.good .n{color:var(--lime)}
+
+.grid2{display:grid;gap:14px}
+@media(min-width:900px){.grid2{grid-template-columns:1.15fr .85fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:12px}
+.card h3{margin:0 0 11px;font-size:15.5px;font-weight:900}
+.card h3 small{color:var(--faint);font-weight:500;font-size:12.5px;margin-left:8px}
+
+/* LINE bubble demo */
+.chat{background:#0e1a13;border:1px solid var(--line);border-radius:14px;padding:14px}
+.chat .who{font-size:12.5px;color:var(--muted);margin-bottom:8px}
+.bubble{background:#1e2b22;border-radius:4px 16px 16px 16px;padding:12px 14px;max-width:92%;font-size:15px}
+.bubble .time{font-size:11.5px;color:var(--faint);margin-top:6px}
+.arrow{text-align:center;color:var(--lime);font-size:20px;line-height:1;padding:10px 0 2px}
+.parsed{display:grid;gap:8px}
+.parsed .row{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:15px}
+.parsed .row>span{flex:1;min-width:0}
+.parsed .row b{font-family:"IBM Plex Mono",monospace;font-weight:600;flex:none;text-align:right;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;vertical-align:2px;margin-left:6px}
+.tag.ai{background:rgba(6,199,85,.16);color:#4be38a}
+.tag.slang{background:rgba(184,230,46,.14);color:var(--lime)}
+.tag.low{background:rgba(255,178,36,.16);color:var(--amber)}
+
+/* try parser */
+.try{display:flex;gap:8px;flex-wrap:wrap}
+.try input{flex:1 1 220px;min-height:48px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:16px}
+.try input::placeholder{color:var(--faint)}
+.btn{min-height:48px;padding:10px 20px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font-weight:700;font-size:15px}
+.btn.primary{background:var(--green);border-color:var(--green);color:#04150a}
+.btn.primary:hover{background:#08d65e}
+.btn.ghost{background:transparent;color:var(--muted)}
+.btn.small{min-height:44px;padding:8px 14px;font-size:14px}
+.hint{color:var(--faint);font-size:13px;margin:10px 0 0}
+.hint button{background:none;border:none;color:var(--blue);padding:6px 2px;min-height:36px;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+
+/* order cards */
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.toolbar input[type="search"]{flex:1 1 200px;min-height:48px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:16px}
+.order{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:12px}
+.order.lowconf{border-color:#5a4714}
+.o-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.o-head .cust{font-size:17px;font-weight:900}
+.o-meta{color:var(--faint);font-size:12.5px}
+.src{display:inline-block;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:12px;color:var(--muted);margin-left:6px;vertical-align:2px}
+.conf{font-family:"IBM Plex Mono",monospace;font-size:13px;font-weight:600}
+.conf.hi{color:#4be38a}.conf.mid{color:var(--amber)}
+.raw{margin:12px 0;background:#0e1a13;border:1px solid var(--line);border-radius:12px;padding:11px 14px;font-size:14.5px;color:#cfe3d4}
+.raw::before{content:"原文";display:block;font-size:11px;color:var(--faint);letter-spacing:.12em;margin-bottom:4px}
+.items{display:grid;gap:8px}
+.item{display:flex;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:8px 10px 8px 14px}
+.item .name{flex:1;min-width:0;font-size:15px;font-weight:700}
+.item .name small{display:block;color:var(--faint);font-weight:400;font-size:12px}
+.stepper{display:flex;align-items:center;gap:2px}
+.stepper button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);font-size:19px;line-height:1;color:var(--ink)}
+.stepper .qty{min-width:52px;text-align:center;font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:15px}
+.stepper .qty small{color:var(--muted);font-family:"Noto Sans TC",sans-serif;font-size:12px}
+.item .del{width:44px;height:44px;border:none;background:none;color:var(--faint);font-size:17px;border-radius:10px}
+.o-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
+.total{color:var(--muted);font-size:13.5px}
+.total b{color:var(--ink);font-family:"IBM Plex Mono",monospace;font-size:17px}
+.empty{border:1px dashed var(--line);border-radius:var(--radius);padding:36px 20px;text-align:center;color:var(--muted)}
+.empty b{color:var(--ink);display:block;font-size:17px;margin-bottom:6px}
+
+/* shipping */
+.ship-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.progress{height:10px;background:var(--panel2);border-radius:999px;overflow:hidden;margin:4px 0 16px}
+.progress i{display:block;height:100%;background:var(--green);border-radius:999px;transition:width .3s ease}
+.ship-item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-height:56px;margin-bottom:8px;font-size:15px}
+.ship-item .box{flex:none;width:26px;height:26px;border:2px solid var(--faint);border-radius:8px;display:grid;place-items:center;color:#04150a;font-weight:900;font-size:15px}
+.ship-item.done{opacity:.55}
+.ship-item.done .box{background:var(--green);border-color:var(--green)}
+.ship-item.done .nm{text-decoration:line-through}
+.ship-item .amt{margin-left:auto;font-family:"IBM Plex Mono",monospace;font-weight:600;white-space:nowrap}
+.cust-title{font-size:16px;font-weight:900;margin:20px 0 10px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.cust-title span{color:var(--faint);font-weight:500;font-size:13px}
+
+/* analysis */
+.bars{display:grid;gap:12px}
+.bar-row{display:grid;grid-template-columns:92px 1fr 64px;align-items:center;gap:10px;font-size:14px}
+.bar-track{height:22px;background:var(--panel2);border-radius:6px;overflow:hidden}
+.bar-fill{height:100%;background:var(--green);border-radius:6px}
+.bar-fill.lime{background:var(--lime)} .bar-fill.amber{background:var(--amber)}
+.bar-row .v{text-align:right;font-family:"IBM Plex Mono",monospace;font-size:13.5px;color:var(--muted)}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;height:148px;padding-top:4px}
+.day{display:flex;flex-direction:column;align-items:center;gap:5px;height:100%}
+.day .track{flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center}
+.day .col{width:100%;max-width:44px;min-height:6px;background:var(--panel2);border:1px solid var(--line);border-bottom:none;border-radius:8px 8px 0 0}
+.day .col.today{background:var(--green);border-color:var(--green)}
+.day .dv{font-family:"IBM Plex Mono",monospace;font-size:12.5px;color:var(--muted)}
+.day .dl{font-size:12px;color:var(--faint)}
+.rank{display:grid;gap:0}
+.rank .r{display:flex;gap:12px;align-items:baseline;padding:11px 2px;border-bottom:1px solid var(--line);font-size:15px}
+.rank .r:last-child{border-bottom:none}
+.rank .no{font-family:"IBM Plex Mono",monospace;color:var(--faint);width:22px}
+.rank .amt{margin-left:auto;font-family:"IBM Plex Mono",monospace;font-weight:600}
+
+/* slang */
+.slang-grid{display:grid;gap:10px}
+@media(min-width:760px){.slang-grid{grid-template-columns:1fr 1fr}}
+.slang{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;align-items:center;gap:12px;font-size:15.5px}
+.slang .from{font-weight:900}
+.slang .arr{color:var(--lime)}
+.slang .to{color:var(--muted)}
+.slang .note{margin-left:auto;color:var(--faint);font-size:12.5px;text-align:right}
+.addform{display:flex;gap:8px;flex-wrap:wrap}
+.addform input{flex:1 1 140px;min-height:48px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:16px}
+
+/* 圖片／語音模擬 */
+.media-card{border-color:#3a4d3f}
+.media-card .addon{display:inline-block;background:rgba(255,178,36,.16);color:var(--amber);font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;margin-left:8px;vertical-align:2px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.seg button{min-height:52px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--muted);font-weight:900;font-size:15.5px;padding:8px 6px}
+.seg button[aria-selected="true"]{background:var(--green);border-color:var(--green);color:#04150a}
+.media-panel{display:none}
+.media-panel.active{display:block}
+.media-grid{display:grid;gap:14px}
+@media(min-width:760px){.media-grid{grid-template-columns:1fr 1fr;align-items:start}}
+.slip{background:#f4ecd8;color:#2b2620;border-radius:6px;padding:18px 20px 14px;transform:rotate(-1deg);box-shadow:0 8px 24px rgba(0,0,0,.35);
+  background-image:repeating-linear-gradient(transparent,transparent 35px,rgba(120,100,60,.22) 36px);font-size:19px;line-height:36px;letter-spacing:.06em}
+.slip .s-head{font-weight:900;font-size:16px;letter-spacing:.14em}
+.slip .s-line{display:flex;justify-content:space-between;gap:12px}
+.slip .blur{filter:blur(2.2px);opacity:.75}
+.slip .s-foot{font-size:14px;color:#6b5f45;text-align:right}
+.own-img{width:100%;max-height:320px;object-fit:contain;background:#0e1a13;border:1px solid var(--line);border-radius:12px;display:block}
+.own-img[hidden]{display:none}
+.file-btn{display:inline-flex;background:transparent;font:inherit;align-items:center;justify-content:center;min-height:48px;padding:10px 16px;border-radius:12px;border:1px dashed var(--faint);color:var(--muted);font-weight:700;font-size:14.5px;cursor:pointer;text-align:center}
+.file-btn:focus-within{outline:2px solid var(--lime);outline-offset:2px}
+.file-btn:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+.media-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.media-actions .btn{flex:1 1 160px}
+.steps{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.steps li{display:flex;gap:10px;align-items:center;color:var(--faint);font-size:14.5px;min-height:28px}
+.steps .dot{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:12px;font-weight:900}
+.steps li.doing{color:var(--ink)}
+.steps li.doing .dot{border-color:var(--amber);color:var(--amber)}
+.steps li.done{color:var(--muted)}
+.steps li.done .dot{background:var(--green);border-color:var(--green);color:#04150a}
+.media-result{margin-top:14px}
+.media-result[hidden]{display:none}
+.transcript{background:#0e1a13;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:15.5px;margin-bottom:10px}
+.transcript::before{content:"語音轉錄文字";display:block;font-size:11px;color:var(--faint);letter-spacing:.12em;margin-bottom:4px}
+.voice-box{background:#0e1a13;border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;align-items:center;gap:14px}
+.play-btn{flex:none;width:60px;height:60px;border-radius:50%;border:none;background:var(--green);color:#04150a;font-size:22px;display:grid;place-items:center}
+.play-btn:disabled{opacity:.55;cursor:default}
+.wave{flex:1;min-width:0;display:flex;align-items:center;gap:3px;height:48px}
+.wave i{flex:1;min-width:2px;background:#3d5a47;border-radius:2px;height:30%}
+.wave.playing i{background:var(--lime);animation:wave 0.9s ease-in-out infinite alternate}
+@keyframes wave{from{transform:scaleY(.45)}to{transform:scaleY(1.25)}}
+@media(prefers-reduced-motion:reduce){.wave.playing i{animation:none}}
+.voice-meta{color:var(--muted);font-size:13.5px;margin-top:10px}
+/* 待確認卡片：媒體來源 */
+.tag.media{background:rgba(94,200,230,.16);color:var(--blue)}
+.media-toggle{min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--blue);font-weight:700;font-size:14px;margin:0 0 12px}
+.media-detail{margin:0 0 12px}
+.media-detail[hidden]{display:none}
+.media-detail .slip{max-width:420px}
+.item.unclear{border-color:#5a4714;background:#241d10;flex-wrap:wrap}
+.item.unclear .item-main{flex:1 1 100%}
+.item.unclear .stepper{margin-left:auto}
+.item .fix{width:100%;min-height:48px;margin-top:8px;background:var(--bg2);border:1px solid var(--amber);border-radius:10px;padding:8px 12px;font-size:16px;color:var(--ink)}
+.item-main{flex:1;min-width:0}
+.warn-text{color:var(--amber);font-size:13px;font-weight:700}
+
+footer{border-top:1px solid var(--line);margin-top:28px;padding:20px 0 8px;color:var(--faint);font-size:13px}
+footer p{margin:0 0 6px}
+
+/* toast */
+.toast{position:fixed;left:50%;transform:translate(-50%,20px);bottom:calc(92px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  background:#e8f5ec;color:#0c1a10;border-radius:14px;padding:12px 16px;display:flex;gap:14px;align-items:center;font-weight:700;font-size:14.5px;
+  opacity:0;pointer-events:none;transition:.25s ease;z-index:50;max-width:calc(100vw - 32px);box-shadow:0 12px 32px rgba(0,0,0,.45)}
+@media(min-width:760px){.toast{bottom:28px}}
+.toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast button{background:none;border:none;color:#067a37;font-weight:900;min-height:44px;padding:6px 4px;font-size:14.5px;white-space:nowrap;flex:none}
+
+/* 列印設定 */
+.ship-actions{display:flex;gap:8px;flex-wrap:wrap}
+.print-settings{display:none}
+.print-settings.open{display:block}
+.set-grid{display:grid;gap:12px}
+@media(min-width:760px){.set-grid{grid-template-columns:1fr 1fr}.set-grid .wide{grid-column:1/-1}}
+.set-field label{display:block;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:6px}
+.set-field input[type="text"],.set-field input[type="tel"],.set-field input[type="date"],.set-field select,.set-field textarea{
+  width:100%;min-height:48px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:16px;color:var(--ink)}
+.set-field textarea{min-height:64px;resize:vertical}
+.set-field select{appearance:none}
+.switch-row{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:8px 14px;min-height:48px}
+.switch-row .sw-label{font-size:15px;font-weight:700}
+.switch-row .sw-label small{display:block;color:var(--faint);font-weight:400;font-size:12.5px}
+.switch{position:relative;flex:none;width:56px;height:44px;display:grid;place-items:center;cursor:pointer}
+.switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.switch .track{width:52px;height:30px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);transition:.2s;pointer-events:none}
+.switch .track::after{content:"";display:block;width:24px;height:24px;border-radius:50%;background:var(--muted);margin:2px;transition:.2s}
+.switch input:checked + .track{background:var(--green);border-color:var(--green)}
+.switch input:checked + .track::after{transform:translateX(22px);background:#fff}
+.switch input:focus-visible + .track{outline:2px solid var(--lime);outline-offset:2px}
+.cust-title .cust-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.btn.print-one{min-height:44px;padding:8px 14px;font-size:13.5px;border-radius:10px}
+
+/* 列印預覽 */
+.print-overlay{position:fixed;inset:0;z-index:60;background:#22282a;display:none;flex-direction:column}
+.print-overlay.open{display:flex}
+.print-bar{flex:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 16px;background:var(--bg2);border-bottom:1px solid var(--line);
+  padding-bottom:max(12px,env(safe-area-inset-bottom,0px))}
+.print-bar .pt{font-weight:900;font-size:16px;margin-right:auto}
+.print-bar .pt small{display:block;color:var(--muted);font-weight:500;font-size:12.5px}
+.print-scroll{flex:1;overflow:auto;padding:20px 12px calc(28px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.print-scroll .sheet{margin:0 auto 20px;box-shadow:0 10px 36px rgba(0,0,0,.5)}
+
+/* 出貨單紙面（預覽與列印共用，白底黑字） */
+.sheet{background:#fff;color:#111;border-radius:4px;padding:36px 40px;font-size:15px;line-height:1.6;width:100%;max-width:794px}
+.sheet.paper-A5{max-width:559px;padding:28px 30px;font-size:14px}
+.sheet.paper-80{max-width:320px;padding:16px 14px;font-size:13px}
+.sheet .s-shop{font-size:26px;font-weight:900;letter-spacing:.06em;text-align:center;line-height:1.3}
+.sheet.paper-80 .s-shop{font-size:19px}
+.sheet .s-contact{text-align:center;color:#444;font-size:13px;margin-top:4px;overflow-wrap:anywhere}
+.sheet .s-title{text-align:center;font-size:20px;font-weight:900;letter-spacing:.5em;text-indent:.5em;margin:16px 0 4px;border-top:2px solid #111;border-bottom:1px solid #111;padding:8px 0}
+.sheet.paper-80 .s-title{font-size:16px;letter-spacing:.3em;text-indent:.3em}
+.sheet .s-meta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 0;font-size:14px}
+.sheet .s-meta b{font-size:17px}
+.sheet table{width:100%;border-collapse:collapse}
+.sheet th,.sheet td{border:1px solid #999;padding:8px 10px;text-align:left;vertical-align:top}
+.sheet th{background:#f0f0f0;font-size:13px;letter-spacing:.08em}
+.sheet td.num,.sheet th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sheet td.ctr,.sheet th.ctr{text-align:center;white-space:nowrap}
+.sheet .s-total{text-align:right;font-size:18px;font-weight:900;margin-top:14px}
+.sheet .s-note{margin-top:16px;border-top:1px dashed #999;padding-top:10px;color:#333;font-size:13.5px;white-space:pre-wrap;overflow-wrap:anywhere}
+.sheet .s-sign{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:36px;font-size:14px;color:#333}
+.sheet .s-sign span{border-bottom:1px solid #111;display:block;height:34px;margin-top:6px}
+.sheet .s-foot{margin-top:18px;text-align:center;color:#888;font-size:11.5px}
+@media(max-width:560px){
+  .sheet,.sheet.paper-A5{padding:22px 16px;font-size:14px}
+  .sheet .s-shop{font-size:21px}
+  .sheet th,.sheet td{padding:7px 6px}
+  .sheet .s-meta{font-size:13px;gap:4px 12px}
+  .sheet .s-sign{gap:16px;margin-top:26px}
+}
+#printArea{display:none}
+
+@media(max-width:430px){
+  .wrap{padding:0 13px}
+  .slang{flex-wrap:wrap;row-gap:4px}
+  .slang .note{flex:1 1 100%;text-align:left;margin-left:0}
+  .bar-row{grid-template-columns:72px 1fr 56px;gap:8px;font-size:13.5px}
+  .ship-actions{width:100%}
+  .ship-actions .btn{flex:1 1 auto;padding:10px 8px;font-size:14px}
+  .o-foot .btn{flex:1 1 150px}
+  .toolbar input[type="search"]{flex:1 1 150px;min-width:0}
+  .toolbar .btn{flex:none;white-space:nowrap;padding:10px 14px;font-size:14px}
+  .kpi .n{font-size:26px}
+  .slip{font-size:17px;padding:15px 16px 12px}
+}
+@media(max-width:360px){
+  .item{flex-wrap:wrap;padding:10px 8px 10px 13px}
+  .item .item-main{flex:1 1 100%}
+  .item .stepper{margin-left:auto}
+}
+@media(hover:hover){
+  .ship-item:hover,.slang:hover{border-color:#3a4d3f}
+  .btn:hover{border-color:#3a4d3f}
+}
+@media print{
+  body{background:#fff!important;padding:0!important}
+  header,main,nav.bottom,.toast,.print-overlay{display:none!important}
+  #printArea{display:block!important}
+  #printArea .sheet{box-shadow:none;border-radius:0;max-width:none;width:auto;margin:0;padding:0;page-break-after:always;break-after:page}
+  #printArea .sheet:last-child{page-break-after:auto;break-after:auto}
+  #printArea .sheet.paper-80{max-width:none}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <div class="eyebrow">
+          <span class="badge test">測試版展示</span>
+          <span class="badge demo">全部為虛構範例資料</span>
+        </div>
+        <h1>LINE 訊息進來，<span class="hl">出貨單</span>出去</h1>
+        <p class="lede">蔬菜批發訂單轉譯：客戶在 LINE 打字、傳語音或拍手寫單，AI 轉成訂單，你確認後直接出貨。</p>
+        <div class="flow" aria-label="處理流程">
+          <span class="on">LINE 訊息</span><i>→</i><span>AI 轉譯</span><i>→</i><span>人工確認</span><i>→</i><span>出貨單</span>
+        </div>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="主要分頁" id="tabsTop"></nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- 總覽 -->
+  <section class="page active" id="page-overview" aria-label="總覽">
+    <div class="kpis">
+      <div class="kpi warn"><div class="n" id="kpiPending">–</div><div class="l">待確認訂單</div></div>
+      <div class="kpi good"><div class="n" id="kpiConfirmed">–</div><div class="l">已確認訂單</div></div>
+      <div class="kpi"><div class="n" id="kpiItems">–</div><div class="l">今日出貨品項</div></div>
+      <div class="kpi"><div class="n" id="kpiAmount">–</div><div class="l">今日訂單總額（元）</div></div>
+    </div>
+
+    <div class="card media-card" id="mediaCard">
+      <h3>傳圖片／傳語音<span class="addon">正式版加購功能</span></h3>
+      <p class="sub" style="margin-bottom:14px">模擬客戶拍手寫單、傳語音叫貨。辨識結果為範例、不保證 100% 正確，一律先進待確認，由人核對後才出貨。</p>
+      <div class="seg" role="tablist" aria-label="選擇模擬方式">
+        <button type="button" role="tab" id="segImage" aria-selected="true">手寫單照片</button>
+        <button type="button" role="tab" id="segVoice" aria-selected="false">語音叫貨</button>
+      </div>
+
+      <div class="media-panel active" id="panelImage" aria-label="圖片訂單模擬">
+        <div class="media-grid">
+          <div>
+            <div class="slip" id="demoSlip" aria-label="範例手寫訂單：大碗公食堂，高麗菜二十斤，綠花椰兩箱，另有一項字跡看不清">
+              <div class="s-head">大碗公食堂　明日單</div>
+              <div class="s-line"><span>高麗菜</span><span>20 斤</span></div>
+              <div class="s-line"><span>綠花椰</span><span>2 箱</span></div>
+              <div class="s-line"><span class="blur">？？菜</span><span>3 把</span></div>
+              <div class="s-foot">範例手寫單（虛構）</div>
+            </div>
+            <img class="own-img" id="ownImg" alt="你選的圖片本機預覽" hidden>
+            <p class="hint" id="ownImgNote" hidden>這是你手機裡的圖片，只在本機預覽、沒有上傳；下方辨識結果仍是展示範例。</p>
+          </div>
+          <div>
+            <div class="media-actions" style="margin-top:0">
+              <button type="button" class="file-btn" id="ownFileBtn">選自己手機的圖片預覽</button><input type="file" id="ownFile" accept="image/*" hidden tabindex="-1" aria-hidden="true">
+              <button class="btn primary" type="button" id="recognizeBtn">AI 辨識這張單</button>
+            </div>
+            <ol class="steps" id="imageSteps">
+              <li><span class="dot">1</span>收到 LINE 圖片，先存檔備查</li>
+              <li><span class="dot">2</span>AI 讀手寫品名、數量、單位</li>
+              <li><span class="dot">3</span>看不清的不猜，標記需人工確認</li>
+              <li><span class="dot">4</span>進待確認清單，核對原圖後確認</li>
+            </ol>
+            <div class="media-result" id="imageResult" hidden>
+              <div class="parsed">
+                <div class="row"><span>高麗菜</span><b>20 斤</b></div>
+                <div class="row"><span>青花菜<span class="tag slang">原文：綠花椰</span></span><b>2 箱</b></div>
+                <div class="row"><span class="warn-text">（看不清）<span class="tag low">需人工確認</span></span><b>3 把</b></div>
+              </div>
+              <div class="media-actions">
+                <button class="btn primary" type="button" data-go-pending>前往待確認核對</button>
+                <button class="btn ghost" type="button" id="imageReset">重新模擬</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="media-panel" id="panelVoice" aria-label="語音訂單模擬">
+        <div class="media-grid">
+          <div>
+            <div class="voice-box">
+              <button class="play-btn" type="button" id="voicePlay" aria-label="播放範例語音（模擬）">▶</button>
+              <div class="wave" id="voiceWave" aria-hidden="true"></div>
+            </div>
+            <p class="voice-meta" id="voiceMeta">範例語音・約 6 秒・展示模擬，不會錄你的聲音</p>
+            <ol class="steps" id="voiceSteps">
+              <li><span class="dot">1</span>收到 LINE 語音，先存檔備查</li>
+              <li><span class="dot">2</span>語音轉成文字，可對照檢查</li>
+              <li><span class="dot">3</span>用同一套規則解析品項與俗名</li>
+              <li><span class="dot">4</span>進待確認清單，核對轉錄後確認</li>
+            </ol>
+          </div>
+          <div>
+            <div class="media-result" id="voiceResult" hidden style="margin-top:0">
+              <div class="transcript">老闆，明天高麗二十斤、番茄十公斤</div>
+              <div class="parsed">
+                <div class="row"><span>高麗菜<span class="tag slang">原文：高麗</span></span><b>20 斤</b></div>
+                <div class="row"><span>牛番茄<span class="tag slang">原文：番茄</span></span><b>10 公斤</b></div>
+              </div>
+              <div class="media-actions">
+                <button class="btn primary" type="button" data-go-pending>前往待確認核對</button>
+                <button class="btn ghost" type="button" id="voiceReset">重新模擬</button>
+              </div>
+            </div>
+            <p class="hint" id="voiceHint">按左邊播放鍵，模擬客戶傳來一則語音叫貨；轉錄文字會顯示在這裡，解析結果直接進待確認。</p>
+          </div>
+        </div>
+      </div>
+      <p class="hint">圖片／語音為正式版加購功能（另行報價，不含在基本建置費內）。本頁不收集、不上傳資料，重新整理就重置。</p>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>轉譯範例<small>一句話變一張單</small></h3>
+        <div class="chat">
+          <div class="who">阿香便當（範例客戶）・LINE 群組</div>
+          <div class="bubble">老闆早，明天幫我送：高麗菜兩箱、大陸妹 10 斤、番茄一箱，青蔥不用了<div class="time">06:12</div></div>
+        </div>
+        <div class="arrow" aria-hidden="true">↓</div>
+        <div class="parsed">
+          <div class="row"><span>高麗菜</span><b>2 箱</b></div>
+          <div class="row"><span>萵苣<span class="tag slang">俗名：大陸妹</span></span><b>10 斤</b></div>
+          <div class="row"><span>牛番茄</span><b>1 箱</b></div>
+          <div class="row"><span style="color:var(--faint);text-decoration:line-through">青蔥（客戶說不用，已排除）</span><b style="color:var(--faint)">—</b></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <h3>自己試一句<small>示範解析，會加進待確認</small></h3>
+          <form class="try" id="tryForm">
+            <input id="tryInput" type="text" autocomplete="off" placeholder="例：空心菜5把 菜頭20斤 玉米一箱" aria-label="輸入範例訂單">
+            <button class="btn primary" type="submit">轉譯</button>
+          </form>
+          <p class="hint">沒靈感？
+            <button type="button" class="sample">地瓜葉3籃 洋芋一袋</button>・
+            <button type="button" class="sample">青花菜兩箱 香菜5把 辣椒2斤</button>
+          </p>
+        </div>
+        <div class="card">
+          <h3>支援的進單方式</h3>
+          <div class="parsed">
+            <div class="row"><span>LINE 文字訊息</span><b>群組 / 私訊</b></div>
+            <div class="row"><span>語音訊息<span class="tag low">加購</span></span><b>先轉文字再解析</b></div>
+            <div class="row"><span>手寫單照片<span class="tag low">加購</span></span><b>拍照辨識</b></div>
+            <div class="row"><span>俗名 / 台語叫法</span><b>自動對照品名</b></div>
+            <div class="row"><span>出貨單列印</span><b>客製店名 / 一鍵印全部</b></div>
+          </div>
+          <p class="hint">低信心訂單會特別標記；出貨單可客製店名、電話、備註與紙張，每個客戶一頁。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 待確認 -->
+  <section class="page" id="page-pending" aria-label="待確認訂單">
+    <h2>待確認訂單</h2>
+    <p class="sub">數量可直接加減，沒問題就按確認，送進出貨單。</p>
+    <div class="toolbar">
+      <input type="search" id="pendingSearch" placeholder="搜尋客戶或品項…" aria-label="搜尋待確認訂單">
+      <button class="btn" id="confirmHigh" type="button">確認全部高信心</button>
+    </div>
+    <div id="pendingList"></div>
+  </section>
+
+  <!-- 出貨單 -->
+  <section class="page" id="page-shipping" aria-label="出貨單">
+    <div class="ship-head">
+      <div>
+        <h2>出貨單</h2>
+        <p class="sub" style="margin:0">依客戶分組，備好一項點一下打勾；列印每個客戶一頁。</p>
+      </div>
+      <div class="ship-actions">
+        <button class="btn" id="togglePrintSettings" type="button" aria-expanded="false">列印設定</button>
+        <button class="btn" id="copyShip" type="button">複製清單</button>
+        <button class="btn primary" id="printAll" type="button">一鍵列印全部</button>
+      </div>
+    </div>
+
+    <div class="card print-settings" id="printSettings">
+      <h3>列印客製化<small>展示版只存在這一頁，正式版會記住你的設定</small></h3>
+      <div class="set-grid">
+        <div class="set-field">
+          <label for="setShop">店名</label>
+          <input id="setShop" type="text" value="青蔬批發行（範例）" autocomplete="off">
+        </div>
+        <div class="set-field">
+          <label for="setPhone">電話</label>
+          <input id="setPhone" type="tel" value="02-2345-6789" autocomplete="off">
+        </div>
+        <div class="set-field wide">
+          <label for="setAddr">地址</label>
+          <input id="setAddr" type="text" value="台北市萬華區環河南路二段 100 號（範例）" autocomplete="off">
+        </div>
+        <div class="set-field">
+          <label for="setDate">出貨日期</label>
+          <input id="setDate" type="date">
+        </div>
+        <div class="set-field">
+          <label for="setPaper">紙張大小</label>
+          <select id="setPaper">
+            <option value="A4" selected>A4（一般印表機）</option>
+            <option value="A5">A5（半張）</option>
+            <option value="80">80mm 熱感應紙</option>
+          </select>
+        </div>
+        <div class="set-field wide">
+          <div class="switch-row">
+            <span class="sw-label">顯示價格<small>關掉就只印品名和數量，適合隨貨附單</small></span>
+            <label class="switch"><input type="checkbox" id="setShowPrice" checked aria-label="顯示價格"><span class="track"></span></label>
+          </div>
+        </div>
+        <div class="set-field wide">
+          <label for="setNote">備註（印在每張單下方）</label>
+          <textarea id="setNote">請當面點清數量，如有問題請於當日來電告知。</textarea>
+        </div>
+      </div>
+      <p class="hint">改完按「一鍵列印全部」或「列印此客戶」預覽，再下載列印檔，用瀏覽器開啟列印或存 PDF。</p>
+    </div>
+
+    <div class="progress" aria-hidden="true"><i id="shipProgress" style="width:0%"></i></div>
+    <p class="hint" id="shipStatus" style="margin:0 0 6px" role="status" aria-live="polite"></p>
+    <div id="shipList"></div>
+  </section>
+
+  <!-- 分析 -->
+  <section class="page" id="page-analysis" aria-label="分析">
+    <h2>分析</h2>
+    <p class="sub">範例週報：熱銷品項與客戶排行。</p>
+    <div class="grid2">
+      <div>
+        <div class="card">
+          <h3>本週熱銷品項<small>依出貨金額（元）</small></h3>
+          <div class="bars" id="topItems"></div>
+        </div>
+        <div class="card">
+          <h3>近 7 天訂單數</h3>
+          <div class="week" id="weekChart"></div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <h3>客戶下單排行<small>本週金額（元）</small></h3>
+          <div class="rank" id="custRank"></div>
+        </div>
+        <div class="card">
+          <h3>轉譯品質</h3>
+          <div class="parsed">
+            <div class="row"><span>自動轉譯成功率</span><b>94%</b></div>
+            <div class="row"><span>平均確認時間</span><b>38 秒 / 張</b></div>
+            <div class="row"><span>俗名命中次數</span><b>126 次</b></div>
+            <div class="row"><span>低信心待人工看</span><b>6%</b></div>
+          </div>
+          <p class="hint">以上為展示用範例數字。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 俗名 -->
+  <section class="page" id="page-slang" aria-label="俗名對照">
+    <h2>俗名對照</h2>
+    <p class="sub">客戶怎麼叫，系統就怎麼認。對照表可以自己加，越用越準。</p>
+    <div class="toolbar">
+      <input type="search" id="slangSearch" placeholder="搜尋俗名或正式品名…" aria-label="搜尋俗名對照">
+    </div>
+    <div class="slang-grid" id="slangList"></div>
+    <div class="card" style="margin-top:16px">
+      <h3>新增對照<small>展示版只存在這一頁</small></h3>
+      <form class="addform" id="slangForm">
+        <input id="slangFrom" type="text" placeholder="客戶的叫法，例：菜瓜" aria-label="俗名" required>
+        <input id="slangTo" type="text" placeholder="正式品名，例：絲瓜" aria-label="正式品名" required>
+        <button class="btn primary" type="submit">加入</button>
+      </form>
+    </div>
+  </section>
+
+  <footer>
+    <p><strong style="color:var(--muted)">測試版展示</strong> — 本頁所有客戶、訂單與數字皆為虛構範例，不含任何真實資料。</p>
+    <p>正式版：每位客戶獨立帳號與資料、LINE 文字自動進單、確認後產出可客製列印的出貨單；圖片／語音為加購功能。</p>
+  </footer>
+</main>
+
+<nav class="bottom" aria-label="主要分頁"><div class="row" id="tabsBottom"></div></nav>
+
+<!-- 列印預覽 -->
+<div class="print-overlay" id="printOverlay" role="dialog" aria-modal="true" aria-label="出貨單列印預覽">
+  <div class="print-bar">
+    <div class="pt"><span id="printTitle">列印預覽</span><small id="printSub"></small></div>
+    <button class="btn small ghost" id="closePrint" type="button">關閉</button>
+    <button class="btn small primary" id="downloadPrint" type="button">下載列印檔</button>
+  </div>
+  <div class="print-scroll" id="printPreview"></div>
+</div>
+<div id="printArea" aria-hidden="true"></div>
+<style id="pageStyle"></style>
+
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toastText"></span><button id="toastUndo" type="button" hidden>復原</button></div>
+
+<script>
+"use strict";
+/* ---------- 範例資料（全部虛構） ---------- */
+var PRICES = {"高麗菜":650,"青江菜":45,"牛番茄":720,"萵苣":40,"空心菜":35,"白蘿蔔":28,"玉米":580,"番薯葉":30,"馬鈴薯":520,"青花菜":780,"香菜":60,"辣椒":90,"小黃瓜":55,"洋蔥":480,"胡蘿蔔":32,"絲瓜":42,"茄子":48,"青蔥":70,"白花菜":690,"九層塔":65};
+var orders = [
+ {id:1,cust:"阿香便當",time:"06:12",src:"LINE 群組",conf:97,status:"pending",
+  raw:"老闆早，明天幫我送：高麗菜兩箱、大陸妹10斤、番茄一箱，青蔥不用了",
+  items:[{name:"高麗菜",qty:2,unit:"箱"},{name:"萵苣",qty:10,unit:"斤",from:"大陸妹"},{name:"牛番茄",qty:1,unit:"箱"}]},
+ {id:2,cust:"青禾火鍋",time:"06:40",src:"LINE 私訊",conf:93,status:"pending",
+  raw:"今天加訂 空心菜20把 菜頭30斤 玉米兩箱 謝謝",
+  items:[{name:"空心菜",qty:20,unit:"把"},{name:"白蘿蔔",qty:30,unit:"斤",from:"菜頭"},{name:"玉米",qty:2,unit:"箱"}]},
+ {id:3,cust:"晨光早餐",time:"07:05",src:"語音訊息",conf:88,status:"pending",
+  media:{type:"voice",transcript:"洋蔥一袋、紅蘿蔔十斤、小黃瓜十五斤，明天早上送到就好"},
+  raw:"（語音轉文字）洋蔥一袋、紅蘿蔔十斤、小黃瓜十五斤，明天早上送到就好",
+  items:[{name:"洋蔥",qty:1,unit:"袋"},{name:"胡蘿蔔",qty:10,unit:"斤",from:"紅蘿蔔"},{name:"小黃瓜",qty:15,unit:"斤"}]},
+ {id:4,cust:"巷口麵攤",time:"07:31",src:"手寫單照片",conf:76,status:"pending",
+  media:{type:"image",head:"巷口麵攤　手寫單",lines:[["地瓜葉","3 籃"],["茄子","1 箱"],["九層塔","5 把"]]},
+  raw:"（照片辨識）地瓜葉3籃、茄子一箱、九層塔5把，字跡較潦草請確認",
+  items:[{name:"番薯葉",qty:3,unit:"籃",from:"地瓜葉"},{name:"茄子",qty:1,unit:"箱"},{name:"九層塔",qty:5,unit:"把"}]},
+ {id:5,cust:"豐盛自助餐",time:"08:02",src:"LINE 群組",conf:95,status:"pending",
+  raw:"高麗菜3箱 青花菜2箱 白花菜一箱 辣椒5斤 照舊送後門",
+  items:[{name:"高麗菜",qty:3,unit:"箱"},{name:"青花菜",qty:2,unit:"箱"},{name:"白花菜",qty:1,unit:"箱"},{name:"辣椒",qty:5,unit:"斤"}]},
+ {id:6,cust:"蔬食小館",time:"08:20",src:"LINE 私訊",conf:91,status:"pending",
+  raw:"絲瓜12斤 香菜3把 青蔥10把 番薯葉2籃",
+  items:[{name:"絲瓜",qty:12,unit:"斤"},{name:"香菜",qty:3,unit:"把"},{name:"青蔥",qty:10,unit:"把"},{name:"番薯葉",qty:2,unit:"籃"}]},
+ {id:7,cust:"阿香便當",time:"05:48",src:"LINE 群組",conf:96,status:"confirmed",
+  raw:"青江菜20斤 小黃瓜10斤",
+  items:[{name:"青江菜",qty:20,unit:"斤"},{name:"小黃瓜",qty:10,unit:"斤"}]},
+ {id:8,cust:"青禾火鍋",time:"05:55",src:"LINE 私訊",conf:94,status:"confirmed",
+  raw:"高麗菜兩箱 玉米一箱 白蘿蔔20斤",
+  items:[{name:"高麗菜",qty:2,unit:"箱"},{name:"玉米",qty:1,unit:"箱"},{name:"白蘿蔔",qty:20,unit:"斤"}]},
+ {id:9,cust:"豐盛自助餐",time:"06:03",src:"LINE 群組",conf:92,status:"confirmed",
+  raw:"洋蔥兩袋 馬鈴薯一袋 胡蘿蔔15斤",
+  items:[{name:"洋蔥",qty:2,unit:"袋"},{name:"馬鈴薯",qty:1,unit:"袋",from:"洋芋"},{name:"胡蘿蔔",qty:15,unit:"斤"}]}
+];
+var packed = {}; /* "orderId:itemIndex" -> true */
+var nextId = 100;
+
+var slang = [
+ ["大陸妹","萵苣","A菜也通"],["菜頭","白蘿蔔","台語"],["番麥","玉米","台語"],
+ ["地瓜葉","番薯葉",""],["洋芋","馬鈴薯",""],["紅蘿蔔","胡蘿蔔",""],
+ ["菜瓜","絲瓜","台語"],["涼瓜","苦瓜",""],["芫荽","香菜","台語"],
+ ["湯匙菜","青江菜",""],["白花菜","花椰菜",""],["綠花椰","青花菜",""],
+ ["粉蔥","青蔥","宜蘭蔥"],["大蔥頭","洋蔥",""],["土豆","花生","台語，勿混馬鈴薯"],
+ ["紅皮菜","茄子","部分地區"]
+];
+
+/* ---------- 工具 ---------- */
+function $(s){return document.querySelector(s)}
+function money(n){return n.toLocaleString("zh-TW")}
+function itemAmount(it){return (PRICES[it.name]||50)*it.qty}
+function orderTotal(o){return o.items.reduce(function(s,it){return s+itemAmount(it)},0)}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+
+var toastTimer=null, undoFn=null;
+function toast(msg,undo){
+  $("#toastText").textContent=msg;
+  var btn=$("#toastUndo"); btn.hidden=!undo; undoFn=undo||null;
+  $("#toast").classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){$("#toast").classList.remove("show")},4200);
+}
+$("#toastUndo").addEventListener("click",function(){
+  if(undoFn)undoFn();
+  $("#toast").classList.remove("show");
+});
+
+/* ---------- 分頁 ---------- */
+var TABS=[
+ {id:"overview",label:"總覽",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>'},
+ {id:"pending",label:"待確認",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h7"/><circle cx="18" cy="17" r="4"/></svg>'},
+ {id:"shipping",label:"出貨單",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>'},
+ {id:"analysis",label:"分析",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>'},
+ {id:"slang",label:"俗名",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h13M4 12h9M4 19h13"/><path d="M17 10l4 3-4 3"/></svg>'}
+];
+var tabsBuilt=false;
+function buildTabs(){
+  var pendingCount=orders.filter(function(o){return o.status==="pending"}).length;
+  if(tabsBuilt){
+    document.querySelectorAll("[data-pending-badge]").forEach(function(b){
+      b.textContent=pendingCount; b.hidden=pendingCount===0;
+    });
+    markTabs(); return;
+  }
+  tabsBuilt=true;
+  ["tabsTop","tabsBottom"].forEach(function(navId){
+    var nav=document.getElementById(navId);
+    nav.innerHTML=TABS.map(function(t){
+      var badge=(t.id==="pending")?'<span class="count" data-pending-badge'+(pendingCount?"":" hidden")+'>'+pendingCount+'</span>':"";
+      var inner=(navId==="tabsBottom")?t.icon+"<span>"+t.label+"</span>"+badge:t.label+badge;
+      return '<button type="button" role="tab" id="'+navId+"-"+t.id+'" aria-controls="page-'+t.id+'" data-tab="'+t.id+'" aria-selected="false">'+inner+"</button>";
+    }).join("");
+    nav.querySelectorAll("button").forEach(function(b){
+      b.addEventListener("click",function(){showPage(b.dataset.tab)});
+    });
+    nav.addEventListener("keydown",function(e){
+      if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft")return;
+      var btns=Array.prototype.slice.call(nav.querySelectorAll("button"));
+      var i=btns.indexOf(document.activeElement); if(i<0)return;
+      e.preventDefault();
+      var next=btns[(i+(e.key==="ArrowRight"?1:-1)+btns.length)%btns.length];
+      next.focus(); showPage(next.dataset.tab);
+    });
+  });
+  markTabs();
+}
+function markTabs(){
+  var cur=document.querySelector("section.page.active").id.replace("page-","");
+  document.querySelectorAll("[data-tab]").forEach(function(b){
+    b.setAttribute("aria-selected",b.dataset.tab===cur?"true":"false");
+  });
+}
+function showPage(id){
+  document.querySelectorAll("section.page").forEach(function(s){s.classList.toggle("active",s.id==="page-"+id)});
+  markTabs();
+  window.scrollTo(0,0);
+}
+
+/* ---------- 總覽 ---------- */
+function renderKpis(){
+  var pend=orders.filter(function(o){return o.status==="pending"});
+  var conf=orders.filter(function(o){return o.status==="confirmed"});
+  $("#kpiPending").textContent=pend.length;
+  $("#kpiConfirmed").textContent=conf.length;
+  $("#kpiItems").textContent=conf.reduce(function(s,o){return s+o.items.length},0);
+  $("#kpiAmount").textContent=money(orders.reduce(function(s,o){return s+orderTotal(o)},0));
+}
+
+/* ---------- 待確認 ---------- */
+function renderPending(){
+  var q=$("#pendingSearch").value.trim();
+  var list=orders.filter(function(o){return o.status==="pending"});
+  if(q)list=list.filter(function(o){
+    return o.cust.indexOf(q)>-1||o.raw.indexOf(q)>-1||o.items.some(function(it){return it.name.indexOf(q)>-1});
+  });
+  var box=$("#pendingList");
+  if(!list.length){
+    box.innerHTML='<div class="empty"><b>'+(q?"找不到符合的訂單":"全部確認完了")+'</b>'+(q?"換個關鍵字試試。":"新的 LINE 訊息進來會自動出現在這裡。")+"</div>";
+    return;
+  }
+  box.innerHTML=list.map(function(o){
+    var low=o.conf<85;
+    return '<article class="order'+(low?" lowconf":"")+'" data-id="'+o.id+'">'
+      +'<div class="o-head"><div><span class="cust">'+esc(o.cust)+'</span><span class="src">'+esc(o.src)+'</span>'
+      +(o.media?'<span class="tag media">'+(o.media.type==="image"?"圖片訂單":"語音訂單")+'</span><span class="tag low">需人工確認</span>':"")
+      +(!o.media&&low?'<span class="tag low">低信心，請核對原文</span>':"")
+      +'<div class="o-meta">進單 '+esc(o.time)+'・明日出貨</div></div>'
+      +'<div class="conf '+(o.conf>=90?"hi":"mid")+'">信心 '+o.conf+"%</div></div>"
+      +'<div class="raw">'+esc(o.raw)+"</div>"
+      +(o.media?'<button type="button" class="media-toggle" data-act="media" aria-expanded="false">'+(o.media.type==="image"?"看原圖對照":"看轉錄對照")+'</button>'
+        +'<div class="media-detail" hidden>'+mediaDetailHTML(o)+"</div>":"")
+      +'<div class="items">'+o.items.map(function(it,i){
+          return '<div class="item'+(it.unclear?" unclear":"")+'"><div class="item-main"><div class="name">'
+            +(it.unclear?'<span class="warn-text">（看不清）</span>':esc(it.name))
+            +(it.from?'<small>原文叫「'+esc(it.from)+'」</small>':"")
+            +(it.unclear?'<small class="warn-text">AI 不猜，請看原圖補上品名，或刪掉這一項</small>':"")+"</div>"
+            +(it.unclear?'<select class="fix" data-fix="'+i+'" aria-label="補上看不清的品名"><option value="">請選擇正確品名…</option><option>青蔥</option><option>香菜</option><option>九層塔</option><option>空心菜</option></select>':"")
+            +"</div>"
+            +'<div class="stepper"><button type="button" data-act="minus" data-i="'+i+'" aria-label="減少'+esc(it.name)+'數量">−</button>'
+            +'<span class="qty">'+it.qty+' <small>'+esc(it.unit)+"</small></span>"
+            +'<button type="button" data-act="plus" data-i="'+i+'" aria-label="增加'+esc(it.name)+'數量">+</button></div>'
+            +'<button type="button" class="del" data-act="del" data-i="'+i+'" aria-label="移除'+esc(it.name)+'">✕</button></div>';
+        }).join("")+"</div>"
+      +'<div class="o-foot"><div class="total">估計金額 <b>NT$ '+money(orderTotal(o))+"</b></div>"
+      +'<button type="button" class="btn primary" data-act="confirm">確認訂單</button></div>'
+      +"</article>";
+  }).join("");
+  box.querySelectorAll(".order").forEach(function(card){
+    var o=orders.filter(function(x){return x.id===+card.dataset.id})[0];
+    card.addEventListener("click",function(e){
+      var btn=e.target.closest("button"); if(!btn)return;
+      var act=btn.dataset.act, i=+btn.dataset.i;
+      if(act==="media"){
+        var detail=card.querySelector(".media-detail");
+        var open=detail.hidden;
+        detail.hidden=!open;
+        btn.setAttribute("aria-expanded",open?"true":"false");
+        btn.textContent=open?(o.media.type==="image"?"收起原圖":"收起轉錄"):(o.media.type==="image"?"看原圖對照":"看轉錄對照");
+      }
+      else if(act==="plus"){o.items[i].qty++;refresh();refocus(o.id,act,i)}
+      else if(act==="minus"){if(o.items[i].qty>1){o.items[i].qty--;refresh();refocus(o.id,act,i)}}
+      else if(act==="del"){
+        var removed=o.items.splice(i,1)[0];
+        if(!o.items.length){o.status="cancelled"}
+        refresh();
+        toast("已移除「"+removed.name+"」",function(){
+          if(o.status==="cancelled")o.status="pending";
+          o.items.splice(i,0,removed);refresh();
+        });
+      }
+      else if(act==="confirm"){confirmOrder(o)}
+    });
+    card.querySelectorAll("[data-fix]").forEach(function(sel){
+      sel.addEventListener("change",function(){
+        if(!sel.value)return;
+        var it=o.items[+sel.dataset.fix];
+        it.name=sel.value; it.unclear=false; it.from="原圖看不清，人工補上";
+        refresh();
+        toast("已補上品名："+sel.value+"，確認前再核對一次");
+      });
+    });
+  });
+}
+function mediaDetailHTML(o){
+  if(o.media.type==="voice"){
+    return '<div class="transcript">'+esc(o.media.transcript)+"</div>"
+      +'<p class="hint" style="margin:0">正式版會附原音檔連結，可回放對照；展示版只顯示轉錄文字。</p>';
+  }
+  if(o.media.imgUrl){
+    return '<img class="own-img" src="'+o.media.imgUrl+'" alt="客戶傳來的手寫單照片（本機預覽）">'
+      +'<p class="hint">你選的圖片只在本機預覽，沒有上傳。</p>';
+  }
+  var lines=o.media.lines||[["高麗菜","20 斤"],["綠花椰","2 箱"],["？？菜","3 把","blur"]];
+  return '<div class="slip" aria-label="範例手寫訂單原圖">'
+    +'<div class="s-head">'+esc(o.media.head||"大碗公食堂　明日單")+'</div>'
+    +lines.map(function(l){
+      return '<div class="s-line"><span'+(l[2]?' class="blur"':"")+">"+esc(l[0])+"</span><span>"+esc(l[1])+"</span></div>";
+    }).join("")
+    +'<div class="s-foot">範例手寫單（虛構）</div></div>'
+    +'<p class="hint">正式版會附原圖連結，人工覆核時點開對照。</p>';
+}
+function refocus(orderId,act,i){
+  var el=document.querySelector('.order[data-id="'+orderId+'"] button[data-act="'+act+'"][data-i="'+i+'"]');
+  if(el)el.focus({preventScroll:true});
+}
+function confirmOrder(o){
+  if(o.items.some(function(it){return it.unclear})){
+    toast("有一項看不清，請先補上品名或刪掉那一項");
+    return;
+  }
+  o.status="confirmed"; refresh();
+  toast(o.cust+" 已確認，送進出貨單",function(){o.status="pending";refresh()});
+}
+$("#pendingSearch").addEventListener("input",renderPending);
+$("#confirmHigh").addEventListener("click",function(){
+  var targets=orders.filter(function(o){return o.status==="pending"&&o.conf>=90});
+  if(!targets.length){toast("目前沒有高信心待確認訂單");return}
+  targets.forEach(function(o){o.status="confirmed"});
+  refresh();
+  toast("已確認 "+targets.length+" 張高信心訂單",function(){
+    targets.forEach(function(o){o.status="pending"});refresh();
+  });
+});
+
+/* ---------- 出貨單 ---------- */
+function renderShipping(){
+  var conf=orders.filter(function(o){return o.status==="confirmed"});
+  var box=$("#shipList");
+  var totalItems=0,doneItems=0;
+  if(!conf.length){
+    box.innerHTML='<div class="empty"><b>還沒有已確認訂單</b>去「待確認」按確認，訂單就會出現在這裡。</div>';
+  }else{
+    var byCust={};
+    conf.forEach(function(o){(byCust[o.cust]=byCust[o.cust]||[]).push(o)});
+    box.innerHTML=Object.keys(byCust).map(function(cust){
+      var custOrders=byCust[cust];
+      var custTotal=custOrders.reduce(function(s,o){return s+orderTotal(o)},0);
+      var rows=custOrders.map(function(o){
+        return o.items.map(function(it,i){
+          totalItems++;
+          var key=o.id+":"+i, done=!!packed[key];
+          if(done)doneItems++;
+          return '<button type="button" class="ship-item'+(done?" done":"")+'" data-key="'+key+'" aria-pressed="'+done+'">'
+            +'<span class="box">'+(done?"✓":"")+'</span><span class="nm">'+esc(it.name)+" × "+it.qty+" "+esc(it.unit)+"</span>"
+            +'<span class="amt">NT$ '+money(itemAmount(it))+"</span></button>";
+        }).join("");
+      }).join("");
+      return '<div class="cust-title"><span style="color:var(--ink);font-size:16px;font-weight:900">'+esc(cust)+'</span>'
+        +'<span class="cust-actions"><span>合計 NT$ '+money(custTotal)+'</span>'
+        +'<button type="button" class="btn print-one" data-print-cust="'+esc(cust)+'">列印此客戶</button></span></div>'+rows;
+    }).join("");
+    box.querySelectorAll("[data-print-cust]").forEach(function(b){
+      b.addEventListener("click",function(){openPrintPreview(b.dataset.printCust)});
+    });
+    box.querySelectorAll(".ship-item").forEach(function(b){
+      b.addEventListener("click",function(){
+        var key=b.dataset.key;
+        packed[key]=!packed[key];
+        renderShipping();
+        var again=document.querySelector('.ship-item[data-key="'+key+'"]');
+        if(again)again.focus({preventScroll:true});
+      });
+    });
+  }
+  $("#shipProgress").style.width=(totalItems?Math.round(doneItems/totalItems*100):0)+"%";
+  $("#shipStatus").textContent=totalItems?("備貨進度 "+doneItems+" / "+totalItems+" 項"):"";
+}
+$("#copyShip").addEventListener("click",function(){
+  var conf=orders.filter(function(o){return o.status==="confirmed"});
+  if(!conf.length){toast("還沒有已確認訂單可複製");return}
+  var lines=["出貨清單（測試版範例）"];
+  var byCust={};
+  conf.forEach(function(o){(byCust[o.cust]=byCust[o.cust]||[]).push(o)});
+  Object.keys(byCust).forEach(function(cust){
+    lines.push("",cust);
+    byCust[cust].forEach(function(o){
+      o.items.forEach(function(it){lines.push("・"+it.name+" × "+it.qty+" "+it.unit)});
+    });
+  });
+  var text=lines.join("\n");
+  function done(){toast("出貨清單已複製，可貼到 LINE")}
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done,function(){fallback()});
+  }else fallback();
+  function fallback(){
+    var ta=document.createElement("textarea");
+    ta.value=text;document.body.appendChild(ta);ta.select();
+    try{document.execCommand("copy");done()}catch(e){toast("複製失敗，請長按手動複製")}
+    ta.remove();
+  }
+});
+
+/* ---------- 分析（範例數字） ---------- */
+function renderAnalysis(){
+  var top=[["高麗菜",55900],["牛番茄",36720],["青花菜",31980],["玉米",31320],["洋蔥",21120],["馬鈴薯",18720]];
+  var max=top[0][1];
+  $("#topItems").innerHTML=top.map(function(r,i){
+    return '<div class="bar-row"><span>'+r[0]+'</span><div class="bar-track"><div class="bar-fill'+(i===0?" lime":i===1?" amber":"")+'" style="width:'+Math.round(r[1]/max*100)+'%"></div></div><span class="v">'+money(r[1])+"</span></div>";
+  }).join("");
+  var week=[["一",14],["二",17],["三",15],["四",19],["五",23],["六",21],["今",18]];
+  var wmax=23;
+  $("#weekChart").innerHTML=week.map(function(d,i){
+    return '<div class="day"><span class="dv">'+d[1]+'</span><div class="track"><div class="col'+(i===6?" today":"")+'" style="height:'+Math.round(d[1]/wmax*100)+'%"></div></div><span class="dl">'+(i===6?"今天":"週"+d[0])+"</span></div>";
+  }).join("");
+  var rank=[["豐盛自助餐",28450],["青禾火鍋",24180],["阿香便當",19860],["蔬食小館",12340],["晨光早餐",9870]];
+  $("#custRank").innerHTML=rank.map(function(r,i){
+    return '<div class="r"><span class="no">'+(i+1)+"</span><span>"+r[0]+'</span><span class="amt">NT$ '+money(r[1])+"</span></div>";
+  }).join("");
+}
+
+/* ---------- 俗名 ---------- */
+function renderSlang(){
+  var q=$("#slangSearch").value.trim();
+  var list=slang.filter(function(s){return !q||s[0].indexOf(q)>-1||s[1].indexOf(q)>-1});
+  $("#slangList").innerHTML=list.length?list.map(function(s){
+    return '<div class="slang"><span class="from">'+esc(s[0])+'</span><span class="arr">→</span><span class="to">'+esc(s[1])+"</span>"
+      +(s[2]?'<span class="note">'+esc(s[2])+"</span>":"")+"</div>";
+  }).join(""):'<div class="empty"><b>查不到這個叫法</b>可以在下方新增對照。</div>';
+}
+$("#slangSearch").addEventListener("input",renderSlang);
+$("#slangForm").addEventListener("submit",function(e){
+  e.preventDefault();
+  var from=$("#slangFrom").value.trim(), to=$("#slangTo").value.trim();
+  if(!from||!to)return;
+  slang.unshift([from,to,"剛新增"]);
+  $("#slangFrom").value="";$("#slangTo").value="";
+  renderSlang();
+  toast("已加入對照："+from+" → "+to);
+});
+
+/* ---------- 示範解析 ---------- */
+var DICT={};
+slang.forEach(function(s){DICT[s[0]]=s[1]});
+Object.keys(PRICES).forEach(function(k){DICT[k]=k});
+DICT["番茄"]="牛番茄"; DICT["A菜"]="萵苣";
+var UNITS=["箱","斤","把","袋","籃","顆","包","件"];
+var NUM={"一":1,"兩":2,"二":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9,"十":10};
+function parseDemo(text){
+  var items=[],names=Object.keys(DICT).sort(function(a,b){return b.length-a.length});
+  names.forEach(function(name){
+    var idx=text.indexOf(name);
+    if(idx<0)return;
+    var rest=text.slice(idx+name.length,idx+name.length+8);
+    var m=rest.match(new RegExp("^\\s*(\\d+|[一兩二三四五六七八九十])\\s*("+UNITS.join("|")+")"));
+    var qty=1,unit="斤";
+    if(m){qty=/^\d+$/.test(m[1])?+m[1]:(NUM[m[1]]||1);unit=m[2]}
+    var formal=DICT[name];
+    if(items.some(function(it){return it.name===formal}))return;
+    var it={name:formal,qty:qty,unit:unit};
+    if(formal!==name)it.from=name;
+    items.push(it);
+  });
+  return items;
+}
+$("#tryForm").addEventListener("submit",function(e){
+  e.preventDefault();
+  var text=$("#tryInput").value.trim();
+  if(!text)return;
+  var items=parseDemo(text);
+  if(!items.length){toast("這句沒認出品項，試試加上菜名和數量");return}
+  orders.unshift({id:nextId++,cust:"示範客戶",time:"剛剛",src:"示範解析",conf:90,status:"pending",raw:text,items:items});
+  $("#tryInput").value="";
+  refresh();
+  showPage("pending");
+  toast("轉譯完成，已加進待確認");
+});
+document.querySelectorAll(".sample").forEach(function(b){
+  b.addEventListener("click",function(){$("#tryInput").value=b.textContent.trim();$("#tryInput").focus()});
+});
+
+/* ---------- 出貨單列印（客製化） ---------- */
+var printTarget=null; /* null=全部客戶，字串=單一客戶 */
+(function initPrintDate(){
+  var d=new Date(); d.setDate(d.getDate()+1);
+  var p=function(n){return (n<10?"0":"")+n};
+  $("#setDate").value=d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate());
+})();
+$("#togglePrintSettings").addEventListener("click",function(){
+  var panel=$("#printSettings"), open=panel.classList.toggle("open");
+  this.setAttribute("aria-expanded",open?"true":"false");
+  this.textContent=open?"收起設定":"列印設定";
+});
+function confirmedByCust(){
+  var byCust={};
+  orders.filter(function(o){return o.status==="confirmed"})
+    .forEach(function(o){(byCust[o.cust]=byCust[o.cust]||[]).push(o)});
+  return byCust;
+}
+function getPrintSettings(){
+  var dateVal=$("#setDate").value;
+  var dateText=dateVal, compact="";
+  if(/^\d{4}-\d{2}-\d{2}$/.test(dateVal)){
+    var parts=dateVal.split("-").map(Number);
+    var wd=["日","一","二","三","四","五","六"][new Date(parts[0],parts[1]-1,parts[2]).getDay()];
+    dateText=parts[0]+"/"+parts[1]+"/"+parts[2]+"（週"+wd+"）";
+    compact=dateVal.replace(/-/g,"");
+  }
+  return {
+    shop:$("#setShop").value.trim()||"出貨單",
+    phone:$("#setPhone").value.trim(),
+    addr:$("#setAddr").value.trim(),
+    note:$("#setNote").value.trim(),
+    showPrice:$("#setShowPrice").checked,
+    paper:$("#setPaper").value,
+    dateText:dateText, compact:compact
+  };
+}
+function mergedItems(custOrders){
+  var map={},list=[];
+  custOrders.forEach(function(o){o.items.forEach(function(it){
+    var key=it.name+"|"+it.unit;
+    if(map[key]){map[key].qty+=it.qty}
+    else{var copy={name:it.name,qty:it.qty,unit:it.unit};map[key]=copy;list.push(copy)}
+  })});
+  return list;
+}
+function sheetHTML(cust,custOrders,s,idx,totalSheets){
+  var items=mergedItems(custOrders);
+  var total=items.reduce(function(sum,it){return sum+itemAmount(it)},0);
+  var contact=[s.phone?"電話 "+s.phone:"",s.addr].filter(Boolean).join("　・　");
+  var head=s.showPrice
+    ? '<tr><th class="ctr" style="width:10%">項次</th><th>品名</th><th class="num" style="width:20%">數量</th><th class="num" style="width:17%">單價</th><th class="num" style="width:19%">小計</th></tr>'
+    : '<tr><th class="ctr" style="width:12%">項次</th><th>品名</th><th class="num" style="width:28%">數量</th></tr>';
+  var rows=items.map(function(it,i){
+    var base='<tr><td class="ctr">'+(i+1)+"</td><td>"+esc(it.name)+'</td><td class="num">'+it.qty+" "+esc(it.unit)+"</td>";
+    return s.showPrice
+      ? base+'<td class="num">'+money(PRICES[it.name]||50)+'</td><td class="num">'+money(itemAmount(it))+"</td></tr>"
+      : base+"</tr>";
+  }).join("");
+  return '<article class="sheet paper-'+esc(s.paper)+'">'
+    +'<div class="s-shop">'+esc(s.shop)+"</div>"
+    +(contact?'<div class="s-contact">'+esc(contact)+"</div>":"")
+    +'<div class="s-title">出貨單</div>'
+    +'<div class="s-meta"><span>客戶：<b>'+esc(cust)+'</b></span>'
+    +"<span>出貨日期："+esc(s.dateText)+"</span>"
+    +"<span>單號："+esc(s.compact)+"-"+(idx+1)+"</span></div>"
+    +"<table><thead>"+head+"</thead><tbody>"+rows+"</tbody></table>"
+    +(s.showPrice?'<div class="s-total">合計 NT$ '+money(total)+"</div>":"")
+    +(s.note?'<div class="s-note">備註：'+esc(s.note)+"</div>":"")
+    +'<div class="s-sign"><div>客戶簽收<span></span></div><div>送貨人員<span></span></div></div>'
+    +'<div class="s-foot">測試版範例單・第 '+(idx+1)+" / "+totalSheets+" 張</div>"
+    +"</article>";
+}
+function buildSheets(onlyCust){
+  var byCust=confirmedByCust();
+  var custs=Object.keys(byCust).filter(function(c){return !onlyCust||c===onlyCust});
+  var s=getPrintSettings();
+  var html=custs.map(function(c,i){return sheetHTML(c,byCust[c],s,i,custs.length)}).join("");
+  return {html:html,count:custs.length,settings:s};
+}
+function openPrintPreview(onlyCust){
+  var built=buildSheets(onlyCust);
+  if(!built.count){toast("還沒有已確認訂單，先去「待確認」按確認");return}
+  printTarget=onlyCust||null;
+  $("#printPreview").innerHTML=built.html;
+  $("#printTitle").textContent=onlyCust?("列印預覽："+onlyCust):"列印預覽：全部客戶";
+  var paperName={"A4":"A4","A5":"A5","80":"80mm 熱感應"}[built.settings.paper];
+  $("#printSub").textContent="共 "+built.count+" 張，每個客戶一頁・"+paperName+"・"+(built.settings.showPrice?"顯示價格":"不顯示價格")+"・下載列印檔後用瀏覽器開啟即可列印 / 存 PDF";
+  $("#printArea").innerHTML=built.html;
+  applyPageStyle(built.settings.paper);
+  $("#printOverlay").classList.add("open");
+  document.body.style.overflow="hidden";
+  $("#printPreview").scrollTop=0;
+}
+function closePrintPreview(){
+  $("#printOverlay").classList.remove("open");
+  document.body.style.overflow="";
+}
+$("#printAll").addEventListener("click",function(){openPrintPreview(null)});
+$("#closePrint").addEventListener("click",closePrintPreview);
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape"&&$("#printOverlay").classList.contains("open"))closePrintPreview();
+});
+function applyPageStyle(paper){
+  var rule=paper==="80"?"@page{size:80mm auto;margin:4mm}"
+    :paper==="A5"?"@page{size:A5;margin:10mm}"
+    :"@page{size:A4;margin:12mm}";
+  $("#pageStyle").textContent=rule;
+}
+$("#downloadPrint").addEventListener("click",function(){
+  var built=buildSheets(printTarget);
+  if(!built.count){toast("還沒有已確認訂單可下載");return}
+  var s=built.settings;
+  var pageRule=s.paper==="80"?"@page{size:80mm auto;margin:4mm}"
+    :s.paper==="A5"?"@page{size:A5;margin:10mm}":"@page{size:A4;margin:12mm}";
+  var css="body{margin:0;background:#e8e8e8;font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif}"
+    +".bar{position:sticky;top:0;background:#111;color:#fff;padding:12px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}"
+    +".sheet{background:#fff;color:#111;padding:36px 40px;font-size:15px;line-height:1.6;max-width:794px;margin:20px auto;box-sizing:border-box}"
+    +".sheet.paper-A5{max-width:559px;padding:28px 30px;font-size:14px}"
+    +".sheet.paper-80{max-width:320px;padding:16px 14px;font-size:13px}"
+    +".s-shop{font-size:26px;font-weight:900;letter-spacing:.06em;text-align:center}"
+    +".paper-80 .s-shop{font-size:19px}"
+    +".s-contact{text-align:center;color:#444;font-size:13px;margin-top:4px}"
+    +".s-title{text-align:center;font-size:20px;font-weight:900;letter-spacing:.5em;text-indent:.5em;margin:16px 0 4px;border-top:2px solid #111;border-bottom:1px solid #111;padding:8px 0}"
+    +".paper-80 .s-title{font-size:16px}"
+    +".s-meta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 0;font-size:14px}"
+    +".s-meta b{font-size:17px}"
+    +"table{width:100%;border-collapse:collapse}"
+    +"th,td{border:1px solid #999;padding:8px 10px;text-align:left}"
+    +"th{background:#f0f0f0;font-size:13px}"
+    +"td.num,th.num{text-align:right;white-space:nowrap}"
+    +"td.ctr,th.ctr{text-align:center;white-space:nowrap}"
+    +".s-total{text-align:right;font-size:18px;font-weight:900;margin-top:14px}"
+    +".s-note{margin-top:16px;border-top:1px dashed #999;padding-top:10px;color:#333;font-size:13.5px;white-space:pre-wrap}"
+    +".s-sign{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:36px;font-size:14px;color:#333}"
+    +".s-sign span{border-bottom:1px solid #111;display:block;height:34px;margin-top:6px}"
+    +".s-foot{margin-top:18px;text-align:center;color:#888;font-size:11.5px}"
+    +pageRule
+    +"@media(max-width:560px){.sheet,.sheet.paper-A5{padding:22px 16px}th,td{padding:7px 6px}.s-shop{font-size:21px}}"
+    +"@media print{body{background:#fff}.bar{display:none}.sheet{margin:0;padding:0;max-width:none;page-break-after:always}.sheet:last-child{page-break-after:auto}}";
+  var doc="<!doctype html><html lang='zh-Hant'><head><meta charset='utf-8'>"
+    +"<meta name='viewport' content='width=device-width,initial-scale=1'>"
+    +"<title>出貨單 "+esc(s.dateText)+"</title><style>"+css+"</style></head><body>"
+    +"<div class='bar'><span style='margin-right:auto;font-weight:700'>出貨單（"+built.count+" 張，每個客戶一頁）</span>"
+    +"<span>按 Ctrl+P（Mac 按 ⌘P）列印 / 存成 PDF</span></div>"
+    +built.html+"</body></html>";
+  var blob=new Blob([doc],{type:"text/html;charset=utf-8"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="出貨單"+(printTarget?"-"+printTarget:"-全部客戶")+"-"+(s.compact||"")+".html";
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
+  toast("列印檔已下載，開啟後按列印即可");
+});
+
+/* ---------- 圖片／語音模擬（展示用，不上傳任何資料） ---------- */
+var ownImgUrl=null, imageOrderId=null, voiceOrderId=null;
+var reduceMotion=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function runSteps(listEl,done){
+  var lis=listEl.querySelectorAll("li"), i=0;
+  lis.forEach(function(li){li.className="";li.querySelector(".dot").textContent=Array.prototype.indexOf.call(lis,li)+1});
+  (function next(){
+    if(i>0){lis[i-1].className="done";lis[i-1].querySelector(".dot").textContent="✓"}
+    if(i>=lis.length){done();return}
+    lis[i].className="doing"; i++;
+    setTimeout(next,reduceMotion?60:620);
+  })();
+}
+function resetSteps(listEl){
+  var lis=listEl.querySelectorAll("li");
+  lis.forEach(function(li,idx){li.className="";li.querySelector(".dot").textContent=idx+1});
+}
+function switchMedia(which){
+  $("#segImage").setAttribute("aria-selected",which==="image"?"true":"false");
+  $("#segVoice").setAttribute("aria-selected",which==="voice"?"true":"false");
+  $("#panelImage").classList.toggle("active",which==="image");
+  $("#panelVoice").classList.toggle("active",which==="voice");
+}
+$("#segImage").addEventListener("click",function(){switchMedia("image")});
+$("#segVoice").addEventListener("click",function(){switchMedia("voice")});
+document.querySelectorAll("[data-go-pending]").forEach(function(b){
+  b.addEventListener("click",function(){showPage("pending")});
+});
+
+/* 圖片 */
+$("#ownFileBtn").addEventListener("click",function(){$("#ownFile").click()});
+$("#ownFile").addEventListener("change",function(){
+  var f=this.files&&this.files[0];
+  if(!f)return;
+  if(ownImgUrl)URL.revokeObjectURL(ownImgUrl);
+  ownImgUrl=URL.createObjectURL(f);
+  var img=$("#ownImg"); img.src=ownImgUrl; img.hidden=false;
+  $("#demoSlip").hidden=true;
+  $("#ownImgNote").hidden=false;
+  toast("圖片只在本機預覽，沒有上傳");
+});
+$("#recognizeBtn").addEventListener("click",function(){
+  var btn=this; btn.disabled=true; btn.textContent="AI 辨識中…";
+  runSteps($("#imageSteps"),function(){
+    var o={id:nextId++,cust:"大碗公食堂",time:"剛剛",src:"手寫單照片",conf:72,status:"pending",
+      media:{type:"image",imgUrl:ownImgUrl||null},
+      raw:"（照片辨識）高麗菜20斤、綠花椰2箱、有一項字跡看不清（3把），請看原圖確認",
+      items:[{name:"高麗菜",qty:20,unit:"斤"},
+             {name:"青花菜",qty:2,unit:"箱",from:"綠花椰"},
+             {name:"（看不清）",qty:3,unit:"把",unclear:true}]};
+    imageOrderId=o.id;
+    orders.unshift(o);
+    refresh();
+    $("#imageResult").hidden=false;
+    btn.textContent="已加入待確認";
+    toast("辨識完成，已進待確認；有一項看不清需人工補上");
+  });
+});
+$("#imageReset").addEventListener("click",function(){
+  if(imageOrderId!==null){orders=orders.filter(function(o){return o.id!==imageOrderId});imageOrderId=null}
+  $("#imageResult").hidden=true;
+  resetSteps($("#imageSteps"));
+  var btn=$("#recognizeBtn"); btn.disabled=false; btn.textContent="AI 辨識這張單";
+  refresh();
+});
+
+/* 語音 */
+(function buildWave(){
+  var heights=[35,55,80,45,95,65,40,75,100,55,85,45,70,95,50,80,60,40,90,65,45,75,55,85,40,65,50,35];
+  $("#voiceWave").innerHTML=heights.map(function(h,i){
+    return '<i style="height:'+h+"%;animation-delay:"+(i*0.05)+'s"></i>';
+  }).join("");
+})();
+$("#voicePlay").addEventListener("click",function(){
+  var btn=this; btn.disabled=true; btn.textContent="…";
+  $("#voiceWave").classList.add("playing");
+  $("#voiceMeta").textContent="播放中（模擬）…客戶傳來語音叫貨";
+  $("#voiceHint").hidden=true;
+  setTimeout(function(){
+    $("#voiceWave").classList.remove("playing");
+    $("#voiceMeta").textContent="範例語音・約 6 秒・展示模擬，不會錄你的聲音";
+    runSteps($("#voiceSteps"),function(){
+      var o={id:nextId++,cust:"阿婆麵店",time:"剛剛",src:"語音訊息",conf:86,status:"pending",
+        media:{type:"voice",transcript:"老闆，明天高麗二十斤、番茄十公斤"},
+        raw:"（語音轉文字）老闆，明天高麗二十斤、番茄十公斤",
+        items:[{name:"高麗菜",qty:20,unit:"斤",from:"高麗"},
+               {name:"牛番茄",qty:10,unit:"公斤",from:"番茄"}]};
+      voiceOrderId=o.id;
+      orders.unshift(o);
+      refresh();
+      $("#voiceResult").hidden=false;
+      btn.textContent="✓";
+      toast("轉錄與解析完成，已進待確認");
+    });
+  },reduceMotion?200:2600);
+});
+$("#voiceReset").addEventListener("click",function(){
+  if(voiceOrderId!==null){orders=orders.filter(function(o){return o.id!==voiceOrderId});voiceOrderId=null}
+  $("#voiceResult").hidden=true;
+  $("#voiceHint").hidden=false;
+  resetSteps($("#voiceSteps"));
+  var btn=$("#voicePlay"); btn.disabled=false; btn.textContent="▶";
+  refresh();
+});
+
+/* ---------- 初始化 ---------- */
+function refresh(){buildTabs();renderKpis();renderPending();renderShipping()}
+refresh();renderAnalysis();renderSlang();
+</script>
+</body>
+</html>
