@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-cache"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>選品下單試作</title><style>
-*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:#111;color:#f2f2f2}
+*{box-sizing:border-box}html,body{overflow-x:hidden;max-width:100%}body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:#111;color:#f2f2f2}
 header{position:sticky;top:0;background:#1b1b1b;padding:12px 16px;z-index:5;border-bottom:1px solid #333}
 h1{font-size:18px;margin:0 0 8px}input,select,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #444;background:#222;color:#fff;font-size:16px}
 .cats{display:flex;gap:8px;overflow-x:auto;padding:10px 16px}.cats button{white-space:nowrap;padding:7px 12px;border-radius:999px;border:1px solid #555;background:#222;color:#eee}
@@ -10,8 +10,8 @@ main{padding:0 16px 120px}.item{display:flex;justify-content:space-between;align
 .qty{display:flex;align-items:center;gap:6px}.qty button{width:34px;height:34px;border-radius:50%;border:1px solid #555;background:#2a2a2a;color:#fff;font-size:18px}.qty input{width:64px;text-align:center;padding:8px 4px}.qty span{color:#ccc;font-size:14px}
 .bar{position:fixed;left:0;right:0;bottom:0;background:#1b1b1b;border-top:1px solid #333;padding:12px 16px;display:flex;gap:10px;align-items:center}
 .bar button{flex:1;background:#2e7d32;color:#fff;border:0;border-radius:10px;padding:13px;font-size:16px}
-dialog{border:0;border-radius:16px;background:#1e1e1e;color:#fff;width:min(94vw,520px);max-height:90vh;overflow:auto}
-dialog label{display:block;margin:12px 0 5px;color:#ccc;font-size:14px}.row{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #333}
+dialog{border:0;border-radius:16px;background:#1e1e1e;color:#fff;width:min(94vw,520px);max-width:94vw;max-height:90vh;overflow-y:auto;overflow-x:hidden;padding:16px}
+dialog label{display:block;margin:12px 0 5px;color:#ccc;font-size:14px}.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #333;flex-wrap:wrap}.row span{min-width:0}
 .primary{background:#2e7d32;color:#fff;border:0;border-radius:10px;padding:13px;width:100%;font-size:16px;margin-top:14px}
 .ghost{background:#2a2a2a;color:#fff;border:1px solid #555;border-radius:10px;padding:12px;width:100%;margin-top:8px}
 pre{white-space:pre-wrap;background:#151515;padding:12px;border-radius:10px}
