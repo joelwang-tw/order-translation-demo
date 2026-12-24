@@ -17,11 +17,11 @@ button.danger{background:#7b2d26;color:#fff;border:0;border-radius:8px;padding:8
 <div id="login"><h1>🥬 廠商後台登入</h1><p><a href="portal.html" style="color:#8bc34a;text-decoration:none">← 回首頁</a></p>
 <input id="user" type="text" autocomplete="username" placeholder="帳號"><input id="pass" type="password" autocomplete="current-password" placeholder="密碼">
 <button class="act" style="width:100%;padding:13px" onclick="login()">登入</button><p class="sub" id="lmsg"></p></div>
-<div id="app" style="display:none"><header><h1>🥬 廠商後台 <button class="ghost noprint" style="float:right" onclick="load()">重新整理</button></h1></header>
+<div id="app" style="display:none"><header><h1>🥬 廠商後台 <a href="portal.html" style="color:#8bc34a;font-size:14px;text-decoration:none">← 回首頁</a> <button class="ghost noprint" style="float:right" onclick="load()">重新整理</button></h1></header>
 <div class="tabs" id="tabs"></div><main id="main"></main></div>
 <script>
 const API_URL='https://script.google.com/macros/s/AKfycbylq8H95dsTctPgZk678gUKagc8ANN0NO1Uui4yAu1reM_C9395t5XcVaJoTaNx_2Iq/exec';
-let token=sessionStorage.getItem('admintoken')||'',data=null,tab='orders';
+let token=sessionStorage.getItem('admintoken')||'',data=null,tab='orders',itemCat='全部',itemQ='',itemOn='全部';
 async function api(body){const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)});return r.json()}
 async function login(){document.getElementById('lmsg').textContent='登入中…';
  let d;try{d=await api({action:'adminLogin',user:document.getElementById('user').value,password:document.getElementById('pass').value})}
@@ -52,11 +52,18 @@ function render(){const m=document.getElementById('main');
   <div class="sub">代碼 ${esc(c['客戶代碼'])}｜${esc(c['聯絡人姓名'])}｜${esc(c['電話'])}｜${esc(c['地址'])}</div>
   ${c['狀態']==='待審核'?`<button class="act" onclick="act('customerStatus',{code:'${c['客戶代碼']}',status:'啟用'})">核准</button>`:''}
   <button class="danger" onclick="if(confirm('確定停用這個客戶？'))act('customerStatus',{code:'${c['客戶代碼']}',status:'停用'})">停用</button></div>`).join('')||'<p>目前沒有客戶</p>'}
- else if(tab==='items'){m.innerHTML=`<div class="card"><b>新增品項</b>
+ else if(tab==='items'){const cats=['全部',...new Set(data.items.map(i=>i['類別']||'其他'))];
+  const rows=data.items.filter(i=>(itemCat==='全部'||(i['類別']||'其他')===itemCat)
+   &&(itemOn==='全部'||(itemOn==='上架中')!==(i['是否上架']==='否'))
+   &&(!itemQ||String(i['標準品項名稱']).includes(itemQ)||String(i['別名']||'').includes(itemQ)));
+  m.innerHTML=`<div class="card"><input placeholder="搜尋品項，可打俗名" value="${esc(itemQ)}" oninput="itemQ=this.value;render();const el=document.querySelector('#main input');el.focus();el.setSelectionRange(el.value.length,el.value.length)">
+  <div style="display:flex;gap:8px;overflow-x:auto;padding:6px 0">${cats.map(c=>`<button class="${itemCat===c?'act':'ghost'}" style="white-space:nowrap;margin:0" onclick="itemCat='${c}';render()">${c}</button>`).join('')}</div>
+  <div>${['全部','上架中','已下架'].map(x=>`<button class="${itemOn===x?'act':'ghost'}" onclick="itemOn='${x}';render()">${x}</button>`).join('')}
+  <span class="sub">共 ${rows.length} 項</span></div></div><div class="card"><b>新增品項</b>
   <input id="ni-cat" placeholder="類別"><input id="ni-name" placeholder="標準品項名稱"><input id="ni-alias" placeholder="俗名/別名">
   <input id="ni-def" placeholder="預設單位（例如：斤）"><input id="ni-units" placeholder="可用單位（例如：斤、箱）">
   <button class="act" onclick="saveItem()">新增</button></div>`+
-  data.items.map(i=>`<div class="card"><b>${esc(i['標準品項名稱'])}</b><span class="tag ${i['是否上架']==='否'?'warn':'ok'}">${i['是否上架']==='否'?'已下架':'上架中'}</span>
+  rows.map(i=>`<div class="card"><b>${esc(i['標準品項名稱'])}</b><span class="tag ${i['是否上架']==='否'?'warn':'ok'}">${i['是否上架']==='否'?'已下架':'上架中'}</span>
   <div class="sub">${esc(i['類別'])}${i['別名']?'｜'+esc(i['別名']):''}｜單位 ${esc(i['可用單位'])}</div>
   <button class="ghost" onclick="act('itemToggle',{name:'${esc(i['標準品項名稱'])}',on:${i['是否上架']==='否'}})">${i['是否上架']==='否'?'上架':'下架'}</button></div>`).join('')}
  else{m.innerHTML=data.settings.map(s=>`<div class="card"><b>${esc(s['項目'])}</b><div class="sub">${esc(s['說明'])}</div>
