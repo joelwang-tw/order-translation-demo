@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-cache"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>廠商後台</title><style>
-*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:#111;color:#f2f2f2}
+*{box-sizing:border-box}button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:active{transform:scale(.96);filter:brightness(1.3)}button:disabled{opacity:.55;transform:none}body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:#111;color:#f2f2f2}
 header{position:sticky;top:0;background:#1b1b1b;padding:12px 16px;border-bottom:1px solid #333;z-index:5}
 h1{font-size:18px;margin:0}input,select{width:100%;padding:10px;border-radius:8px;border:1px solid #444;background:#222;color:#fff;font-size:16px;margin:6px 0}
 .tabs{display:flex;gap:8px;padding:10px 16px;overflow-x:auto}.tabs button{white-space:nowrap;padding:8px 14px;border-radius:999px;border:1px solid #555;background:#222;color:#eee}
@@ -12,7 +12,15 @@ button.act{background:#2e7d32;color:#fff;border:0;border-radius:8px;padding:8px 
 button.ghost{background:#2a2a2a;color:#fff;border:1px solid #555;border-radius:8px;padding:8px 12px;margin:6px 6px 0 0}
 button.danger{background:#7b2d26;color:#fff;border:0;border-radius:8px;padding:8px 12px;margin:6px 6px 0 0}
 #login{max-width:360px;margin:60px auto;padding:20px}
-@media print{header,.tabs,.noprint{display:none}body{background:#fff;color:#000}.card{border:1px solid #999;background:#fff}}
+@media print{header,.tabs,.noprint{display:none!important}body{background:#fff;color:#000}
+.card{border:none;background:#fff;color:#000;page-break-inside:avoid}
+.slip{page-break-after:always}.slip h2{font-size:26px;margin:0 0 14px}
+.slip table{width:100%;border-collapse:collapse;margin-top:12px}
+.slip th,.slip td{border:1px solid #000;padding:7px 10px;text-align:left;font-size:15px}
+.slip .meta{font-size:15px;line-height:1.9}.row{color:#000}}
+.slip table{width:100%;border-collapse:collapse;margin-top:10px}
+.slip th,.slip td{border:1px solid #444;padding:7px 10px;text-align:left}
+.slip h2{margin:0 0 8px;font-size:22px}.slip .meta{line-height:1.9;color:#ccc}
 input[type=date]{-webkit-appearance:none;appearance:none;text-align:left}</style></head><body>
 <div id="login"><h1>🥬 廠商後台登入</h1><p><a href="portal.html" style="color:#8bc34a;text-decoration:none">← 回首頁</a></p>
 <input id="user" type="text" autocomplete="username" placeholder="帳號" onkeydown="if(event.key==='Enter')document.getElementById('pass').focus()"><input id="pass" type="password" autocomplete="current-password" placeholder="密碼" onkeydown="if(event.key==='Enter')login()">
@@ -37,8 +45,13 @@ async function load(){const cached=sessionStorage.getItem('admindata');
  const d=await api({action:'adminData',token});
  if(!d.ok){alert(d.error);sessionStorage.removeItem('admintoken');location.reload();return}
  data=d;sessionStorage.setItem('admindata',JSON.stringify(d));renderTabs();render()}
-async function act(op,extra){const d=await api({action:'adminAction',token,op,...extra});
- if(!d.ok)alert(d.error);await load()}
+let _btn=null;document.addEventListener('click',e=>{const b=e.target.closest('button');if(b)_btn=b},true);
+async function act(op,extra){const btn=_btn;let old='';
+ if(btn){old=btn.textContent;btn.disabled=true;btn.textContent='處理中…'}
+ try{const d=await api({action:'adminAction',token,op,...extra});
+  if(!d.ok)alert(d.error);await load()}
+ catch(e){alert('連線失敗，請再試一次')}
+ finally{if(btn&&document.body.contains(btn)){btn.disabled=false;btn.textContent=old}}}
 const TABS=[['orders','訂單'],['customers','客戶'],['items','品項'],['analytics','分析'],['slips','出貨單'],['settings','設定']];
 let aFrom='',aTo='';
 function renderTabs(){document.getElementById('tabs').innerHTML=TABS.map(([k,n])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';renderTabs();render()">${n}</button>`).join('')}
@@ -115,17 +128,34 @@ function render(){const m=document.getElementById('main');
   const ids=new Set(os.map(o=>String(o['訂單編號'])));
   const ds=data.details.filter(d=>ids.has(String(d['訂單編號'])));
   const sum={};ds.forEach(d=>{const k=d['品項']+'|'+d['單位'];sum[k]=(sum[k]||0)+(+d['數量']||0)});
+  const groups={};os.forEach(o=>{const k=String(o['客戶代碼']||o['電話']||o['客戶店名']);
+   (groups[k]=groups[k]||{orders:[],store:o['客戶店名'],phone:o['電話'],time:o['寄送時間']||''}).orders.push(o)});
+  const glist=Object.values(groups);
   m.innerHTML=`<div class="card noprint"><b>出貨日期</b><input type="date" value="${window._slipDate}" onchange="window._slipDate=this.value;render()">
    <button class="act" onclick="window.print()">列印出貨單＋匯總</button>
-   <div class="sub">只含已確認訂單，共 ${os.length} 張</div></div>
-   <div class="card"><b>${window._slipDate} 品項匯總</b>
-   ${Object.entries(sum).sort().map(([k,v])=>`<div class="row"><span>${esc(k.split('|')[0])}</span><b>${v} ${esc(k.split('|')[1])}</b></div>`).join('')||'<p class="sub">無已確認訂單</p>'}</div>`
-   +os.map(o=>`<div class="card"><b>${esc(o['客戶店名'])}</b> <span class="sub">${esc(o['電話'])}｜${esc(o['寄送時間']||'')}</span>
-    <div class="sub">${esc(o['訂單編號'])}${o['備註']?'｜備註：'+esc(o['備註']):''}</div>
-    ${(()=>{const it=ds.filter(d=>String(d['訂單編號'])===String(o['訂單編號']));
-      return it.slice(0,1).map(d=>`<div class="row"><span>${esc(d['品項'])}</span><b>${esc(d['數量'])} ${esc(d['單位'])}</b></div>`).join('')
-      +(it.length>1?`<div id="sx-${o['訂單編號']}" style="display:none">${it.slice(1).map(d=>`<div class="row"><span>${esc(d['品項'])}</span><b>${esc(d['數量'])} ${esc(d['單位'])}</b></div>`).join('')}</div>
-      <button class="ghost noprint" onclick="const e=document.getElementById('sx-${o['訂單編號']}');e.style.display=e.style.display==='none'?'block':'none';this.textContent=e.style.display==='none'?'展開全部品項':'收起'">展開全部品項</button>`:'')})()}</div>`).join('')}
+   <div class="sub">只含已確認訂單，${os.length} 筆合併為 ${glist.length} 張</div></div>
+   <div class="card slip"><h2>${window._slipDate} 品項匯總</h2>
+   <table><tr><th>品項</th><th>數量</th><th>單位</th></tr>
+   ${Object.entries(sum).sort().map(([k,v])=>`<tr><td>${esc(k.split('|')[0])}</td><td>${v}</td><td>${esc(k.split('|')[1])}</td></tr>`).join('')||'<tr><td colspan="3">無已確認訂單</td></tr>'}</table></div>`
+   +glist.map((g,gi)=>{
+    const gids=new Set(g.orders.map(o=>String(o['訂單編號'])));
+    const gds=ds.filter(d=>gids.has(String(d['訂單編號'])));
+    const agg={};gds.forEach(d=>{const k=d['品項']+'|'+d['單位'];
+     agg[k]=agg[k]||{name:d['品項'],unit:d['單位'],qty:0,note:[]};
+     agg[k].qty+=(+d['數量']||0);if(d['單品備註'])agg[k].note.push(d['單品備註'])});
+    const notes=g.orders.map(o=>o['備註']).filter(Boolean).join('；');
+    return `<div class="card slip">
+     <div style="display:flex;justify-content:space-between;align-items:center">
+      <b style="font-size:17px">${esc(g.store)}</b>
+      <button class="ghost noprint" style="margin:0;padding:5px 14px;font-size:16px" onclick="const e=document.getElementById('sg-${gi}');const open=e.style.display==='none';e.style.display=open?'block':'none';this.textContent=open?'∧':'∨'">∨</button></div>
+     <div class="sub">${esc(g.phone)}｜${esc(g.time)}｜${g.orders.length} 筆訂單：${g.orders.map(o=>esc(o['訂單編號'])).join('、')}</div>
+     <div id="sg-${gi}" style="display:none">
+      <h2 style="margin-top:14px">出貨單</h2>
+      <div class="meta">出貨日期　${window._slipDate} ${esc(g.time)}<br>客戶　${esc(g.store)}<br>電話　${esc(g.phone)}${notes?'<br>備註　'+esc(notes):''}</div>
+      <table><tr><th>品項</th><th>數量</th><th>單位</th><th>備註</th></tr>
+      ${Object.values(agg).map(a=>`<tr><td>${esc(a.name)}</td><td>${a.qty}</td><td>${esc(a.unit)}</td><td>${esc(a.note.join('；'))}</td></tr>`).join('')}
+      </table></div></div>`}).join('')
+   +`<style>@media print{.slip>div[id^="sg-"]{display:block!important}}</style>`}
  else{m.innerHTML=data.settings.map(s=>`<div class="card"><b>${esc(s['項目'])}</b><div class="sub">${esc(s['說明'])}</div>
   <input id="set-${esc(s['項目'])}" value="${esc(s['值'])}">
   <button class="act" onclick="act('settingSave',{key:'${esc(s['項目'])}',value:document.getElementById('set-${esc(s['項目'])}').value})">儲存</button></div>`).join('')}}
