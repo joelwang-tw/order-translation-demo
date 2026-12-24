@@ -39,7 +39,7 @@ async function load(){const cached=sessionStorage.getItem('admindata');
  data=d;sessionStorage.setItem('admindata',JSON.stringify(d));renderTabs();render()}
 async function act(op,extra){const d=await api({action:'adminAction',token,op,...extra});
  if(!d.ok)alert(d.error);await load()}
-const TABS=[['orders','訂單'],['customers','客戶'],['items','品項'],['analytics','分析'],['settings','設定']];
+const TABS=[['orders','訂單'],['customers','客戶'],['items','品項'],['analytics','分析'],['slips','出貨單'],['settings','設定']];
 let aFrom='',aTo='';
 function renderTabs(){document.getElementById('tabs').innerHTML=TABS.map(([k,n])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';renderTabs();render()">${n}</button>`).join('')}
 function esc(s){return String(s??'').replace(/</g,'&lt;')}
@@ -104,6 +104,22 @@ function render(){const m=document.getElementById('main');
    <div class="card"><b>訂單狀態</b>${bars(byStatus,' 單')}</div>
    <div class="card"><b>寄送時間</b>${bars(byTime,' 單')}</div>
    <div class="card"><b>客戶下單次數 TOP10</b>${bars(byCust,' 次')}</div>`}
+
+ else if(tab==='slips'){
+  const dates=[...new Set(data.orders.map(o=>String(o['出貨日期']).slice(0,10)))].sort();
+  if(!window._slipDate)window._slipDate=dates[dates.length-1]||'';
+  const os=data.orders.filter(o=>String(o['出貨日期']).slice(0,10)===window._slipDate&&o['狀態']==='已確認');
+  const ids=new Set(os.map(o=>String(o['訂單編號'])));
+  const ds=data.details.filter(d=>ids.has(String(d['訂單編號'])));
+  const sum={};ds.forEach(d=>{const k=d['品項']+'|'+d['單位'];sum[k]=(sum[k]||0)+(+d['數量']||0)});
+  m.innerHTML=`<div class="card noprint"><b>出貨日期</b><input type="date" value="${window._slipDate}" onchange="window._slipDate=this.value;render()">
+   <button class="act" onclick="window.print()">列印出貨單＋匯總</button>
+   <div class="sub">只含已確認訂單，共 ${os.length} 張</div></div>
+   <div class="card"><b>${window._slipDate} 品項匯總</b>
+   ${Object.entries(sum).sort().map(([k,v])=>`<div class="row"><span>${esc(k.split('|')[0])}</span><b>${v} ${esc(k.split('|')[1])}</b></div>`).join('')||'<p class="sub">無已確認訂單</p>'}</div>`
+   +os.map(o=>`<div class="card"><b>${esc(o['客戶店名'])}</b> <span class="sub">${esc(o['電話'])}｜${esc(o['寄送時間']||'')}</span>
+    <div class="sub">${esc(o['訂單編號'])}${o['備註']?'｜備註：'+esc(o['備註']):''}</div>
+    ${ds.filter(d=>String(d['訂單編號'])===String(o['訂單編號'])).map(d=>`<div class="row"><span>${esc(d['品項'])}</span><b>${esc(d['數量'])} ${esc(d['單位'])}</b></div>`).join('')}</div>`).join('')}
  else{m.innerHTML=data.settings.map(s=>`<div class="card"><b>${esc(s['項目'])}</b><div class="sub">${esc(s['說明'])}</div>
   <input id="set-${esc(s['項目'])}" value="${esc(s['值'])}">
   <button class="act" onclick="act('settingSave',{key:'${esc(s['項目'])}',value:document.getElementById('set-${esc(s['項目'])}').value})">儲存</button></div>`).join('')}}
