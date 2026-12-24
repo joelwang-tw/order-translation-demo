@@ -7,7 +7,7 @@ h1{font-size:18px;margin:0}input,select{width:100%;padding:10px;border-radius:8p
 .tabs button.on{background:#2e7d32;border-color:#2e7d32}main{padding:0 16px 40px}
 .card{background:#1e1e1e;border:1px solid #333;border-radius:12px;padding:12px;margin:8px 0}
 .sub{color:#aaa;font-size:13px;margin-top:3px}.tag{display:inline-block;padding:2px 8px;border-radius:999px;background:#333;font-size:12px;margin-left:6px}
-.tag.warn{background:#8d6e00}.tag.ok{background:#2e7d32}
+.tag.warn{background:#b58900;color:#111}.tag.ok{background:#2e7d32}.tag.ship{background:#1565c0}.tag.cancel{background:#555}.tag.mod{background:#6a1b9a}button.ship{background:#1565c0;color:#fff;border:0;border-radius:8px;padding:8px 12px;margin:6px 6px 0 0}
 button.act{background:#2e7d32;color:#fff;border:0;border-radius:8px;padding:8px 12px;margin:6px 6px 0 0}
 button.ghost{background:#2a2a2a;color:#fff;border:1px solid #555;border-radius:8px;padding:8px 12px;margin:6px 6px 0 0}
 button.danger{background:#7b2d26;color:#fff;border:0;border-radius:8px;padding:8px 12px;margin:6px 6px 0 0}
@@ -47,7 +47,8 @@ async function load(){const cached=sessionStorage.getItem('admindata');
  data=d;sessionStorage.setItem('admindata',JSON.stringify(d));renderTabs();render()}
 let _btn=null;document.addEventListener('click',e=>{const b=e.target.closest('button');if(b)_btn=b},true);
 async function act(op,extra){const btn=_btn;let old='';
- if(btn){old=btn.textContent;btn.disabled=true;btn.textContent='處理中…'}
+ if(btn){old=btn.textContent;btn.disabled=true;btn.textContent='處理中…';
+  const card=btn.closest('.card');if(card)card.querySelectorAll('button').forEach(b=>b.disabled=true)}
  try{const d=await api({action:'adminAction',token,op,...extra});
   if(!d.ok)alert(d.error);await load()}
  catch(e){alert('連線失敗，請再試一次')}
@@ -56,20 +57,30 @@ const TABS=[['orders','訂單'],['customers','客戶'],['items','品項'],['anal
 let aFrom='',aTo='';
 function renderTabs(){document.getElementById('tabs').innerHTML=TABS.map(([k,n])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';renderTabs();render()">${n}</button>`).join('')}
 function esc(s){return String(s??'').replace(/</g,'&lt;')}
+function tagCls(st){return st==='待確認'?'warn':st==='已確認'?'ok':st==='已出貨'?'ship':'cancel'}
 function render(){const m=document.getElementById('main');
- if(tab==='orders'){const today=new Date().toISOString().slice(0,10);
+ if(tab==='orders'){
   m.innerHTML=data.orders.slice().reverse().map(o=>{const ds=data.details.filter(d=>String(d['訂單編號'])===String(o['訂單編號']));
-   return `<div class="card"><b>${esc(o['客戶店名'])}</b><span class="tag ${o['狀態']==='待確認'?'warn':'ok'}">${esc(o['狀態'])}</span>
+   const st=o['狀態'];
+   const btns=st==='待確認'
+     ?`<button class="act" onclick="act('orderStatus',{orderId:'${o['訂單編號']}',status:'已確認'})">確認</button>
+       <button class="danger" onclick="if(confirm('確定取消這筆訂單？'))act('orderStatus',{orderId:'${o['訂單編號']}',status:'已取消'})">取消</button>`
+     :st==='已確認'
+     ?`<button class="ghost" onclick="act('orderStatus',{orderId:'${o['訂單編號']}',status:'待確認'})">退回待確認</button>
+       <button class="ship" onclick="act('orderStatus',{orderId:'${o['訂單編號']}',status:'已出貨'})">已出貨</button>
+       <button class="danger" onclick="if(confirm('確定取消這筆訂單？'))act('orderStatus',{orderId:'${o['訂單編號']}',status:'已取消'})">取消</button>`
+     :'';
+   return `<div class="card"><b>${esc(o['客戶店名'])}</b><span class="tag ${tagCls(st)}">${esc(st)}</span>${o['修改標記']?`<span class="tag mod">${esc(o['修改標記'])}</span>`:''}
    <div class="sub">${esc(o['訂單編號'])}｜出貨 ${esc(String(o['出貨日期']).slice(0,10))} ${esc(o['寄送時間'])}｜${esc(o['電話'])}${o['備註']?'｜'+esc(o['備註']):''}</div>
    <div>${ds.map(d=>`${esc(d['品項'])} ${esc(d['數量'])}${esc(d['單位'])}`).join('、')}</div>
-   <span class="noprint"><button class="act" onclick="act('orderStatus',{orderId:'${o['訂單編號']}',status:'已確認'})">確認</button>
-   <button class="ghost" onclick="act('orderStatus',{orderId:'${o['訂單編號']}',status:'已出貨'})">已出貨</button>
-   <button class="danger" onclick="if(confirm('確定取消這筆訂單？'))act('orderStatus',{orderId:'${o['訂單編號']}',status:'已取消'})">取消</button>
-   <button class="ghost" onclick="window.print()">列印</button></span></div>`}).join('')||'<p>目前沒有訂單</p>'}
+   <span class="noprint">${btns}
+   ${(st==='待確認'||st==='已確認')?`<button class="ghost" onclick="editOrder('${o['訂單編號']}')">編輯</button>`:''}
+   <button class="ghost" onclick="window.print()">列印</button></span>
+   <div id="oe-${o['訂單編號']}"></div></div>`}).join('')||'<p>目前沒有訂單</p>'}
  else if(tab==='customers'){m.innerHTML=data.customers.map(c=>`<div class="card"><b>${esc(c['客戶店名'])}</b>
   <span class="tag ${c['狀態']==='待審核'?'warn':'ok'}">${esc(c['狀態'])}</span>
   <div class="sub">代碼 ${esc(c['客戶代碼'])}｜${esc(c['聯絡人姓名'])}｜${esc(c['電話'])}｜${esc(c['地址'])}</div>
-  ${c['狀態']==='待審核'?`<button class="act" onclick="act('customerStatus',{code:'${c['客戶代碼']}',status:'啟用'})">核准</button>`:''}
+  ${c['狀態']==='待審核'?`<button class="act" onclick="act('customerStatus',{code:'${c['客戶代碼']}',status:'啟用'})">核准</button>`:c['狀態']==='停用'?`<button class="act" onclick="act('customerStatus',{code:'${c['客戶代碼']}',status:'啟用'})">啟用</button>`:''}
   <button class="danger" onclick="if(confirm('確定停用這個客戶？'))act('customerStatus',{code:'${c['客戶代碼']}',status:'停用'})">停用</button>
   <button class="ghost" onclick="editCustomer('${c['客戶代碼']}')">編輯</button>
   <button class="ghost" onclick="mergeCustomer('${c['客戶代碼']}')">合併到…</button>
@@ -124,7 +135,8 @@ function render(){const m=document.getElementById('main');
  else if(tab==='slips'){
   const dates=[...new Set(data.orders.map(o=>String(o['出貨日期']).slice(0,10)))].sort();
   if(!window._slipDate)window._slipDate=dates[dates.length-1]||'';
-  const os=data.orders.filter(o=>String(o['出貨日期']).slice(0,10)===window._slipDate&&o['狀態']==='已確認');
+  if(!window._slipStatus)window._slipStatus='未出貨';
+  const os=data.orders.filter(o=>String(o['出貨日期']).slice(0,10)===window._slipDate&&(window._slipStatus==='未出貨'?o['狀態']==='已確認':o['狀態']==='已出貨'));
   const ids=new Set(os.map(o=>String(o['訂單編號'])));
   const ds=data.details.filter(d=>ids.has(String(d['訂單編號'])));
   const sum={};ds.forEach(d=>{const k=d['品項']+'|'+d['單位'];sum[k]=(sum[k]||0)+(+d['數量']||0)});
@@ -132,8 +144,11 @@ function render(){const m=document.getElementById('main');
    (groups[k]=groups[k]||{orders:[],store:o['客戶店名'],phone:o['電話'],time:o['寄送時間']||''}).orders.push(o)});
   const glist=Object.values(groups);
   m.innerHTML=`<div class="card noprint"><b>出貨日期</b><input type="date" value="${window._slipDate}" onchange="window._slipDate=this.value;render()">
-   <button class="act" onclick="window.print()">列印出貨單＋匯總</button>
-   <div class="sub">只含已確認訂單，${os.length} 筆合併為 ${glist.length} 張</div></div>
+   <div style="display:flex;gap:8px;margin:8px 0">
+    <button class="${window._slipStatus==='未出貨'?'act':'ghost'}" style="margin:0" onclick="window._slipStatus='未出貨';render()">未出貨</button>
+    <button class="${window._slipStatus==='已出貨'?'ship':'ghost'}" style="margin:0" onclick="window._slipStatus='已出貨';render()">已出貨</button></div>
+   <button class="act" onclick="printSlips()">列印勾選出貨單＋匯總</button>
+   <div class="sub">${window._slipStatus}訂單，${os.length} 筆合併為 ${glist.length} 張</div></div>
    <div class="card slip"><h2>${window._slipDate} 品項匯總</h2>
    <table><tr><th>品項</th><th>數量</th><th>單位</th></tr>
    ${Object.entries(sum).sort().map(([k,v])=>`<tr><td>${esc(k.split('|')[0])}</td><td>${v}</td><td>${esc(k.split('|')[1])}</td></tr>`).join('')||'<tr><td colspan="3">無已確認訂單</td></tr>'}</table></div>`
@@ -144,10 +159,11 @@ function render(){const m=document.getElementById('main');
      agg[k]=agg[k]||{name:d['品項'],unit:d['單位'],qty:0,note:[]};
      agg[k].qty+=(+d['數量']||0);if(d['單品備註'])agg[k].note.push(d['單品備註'])});
     const notes=g.orders.map(o=>o['備註']).filter(Boolean).join('；');
-    return `<div class="card slip">
+    return `<div class="card slip" id="slip-${gi}">
      <div style="display:flex;justify-content:space-between;align-items:center">
-      <b style="font-size:17px">${esc(g.store)}</b>
-      <button class="ghost noprint" style="margin:0;padding:5px 14px;font-size:16px" onclick="const e=document.getElementById('sg-${gi}');const open=e.style.display==='none';e.style.display=open?'block':'none';this.textContent=open?'∧':'∨'">∨</button></div>
+      <b style="font-size:17px"><input type="checkbox" class="slip-check noprint" data-gi="${gi}" checked style="width:20px;height:20px;vertical-align:-4px"> ${esc(g.store)}</b>
+      <span><button class="ghost noprint" style="margin:0;padding:5px 12px" onclick="printOne(${gi})">列印</button>
+      <button class="ghost noprint" style="margin:0;padding:5px 14px;font-size:16px" onclick="const e=document.getElementById('sg-${gi}');const open=e.style.display==='none';e.style.display=open?'block':'none';this.textContent=open?'∧':'∨'">∨</button></span></div>
      <div class="sub">${esc(g.phone)}｜${esc(g.time)}｜${g.orders.length} 筆訂單：${g.orders.map(o=>esc(o['訂單編號'])).join('、')}</div>
      <div id="sg-${gi}" style="display:none">
       <h2 style="margin-top:14px">出貨單</h2>
@@ -170,6 +186,25 @@ function editCustomer(code){const c=data.customers.find(x=>String(x['客戶代�
   <button class="act" onclick="act('customerEdit',{code:'${code}',store:document.getElementById('ce-store-${code}').value,contactName:document.getElementById('ce-contact-${code}').value,phone:document.getElementById('ce-phone-${code}').value,address:document.getElementById('ce-address-${code}').value})">儲存修改</button>`}
 function mergeCustomer(from){const to=prompt('把 '+from+' 合併到哪個客戶代碼？訂單會搬過去，'+from+' 會停用');
  if(to&&confirm('確定把 '+from+' 合併到 '+to+'？'))act('customerMerge',{from:from,to:to.trim()})}
+function printSlips(){document.querySelectorAll('.slip-check').forEach(c=>{
+  document.getElementById('slip-'+c.dataset.gi).style.display=c.checked?'':'none'});
+ window.print();document.querySelectorAll('.card.slip').forEach(e=>e.style.display='')}
+function printOne(gi){document.querySelectorAll('.card.slip').forEach((e,i)=>{
+  e.style.display=(e.id==='slip-'+gi)?'':'none'});
+ window.print();document.querySelectorAll('.card.slip').forEach(e=>e.style.display='')}
+function editOrder(id){const ds=data.details.filter(d=>String(d['訂單編號'])===String(id));
+ document.getElementById('oe-'+id).innerHTML=ds.map((d,i)=>
+  `<div style="display:flex;gap:6px;align-items:center"><span style="flex:1">${esc(d['品項'])}</span>
+   <input id="oe-q-${id}-${i}" type="number" step="0.5" min="0" value="${esc(d['數量'])}" style="width:80px">
+   <span>${esc(d['單位'])}</span></div>`).join('')
+  +`<button class="act" onclick="saveOrderEdit('${id}')">儲存修改</button>
+    <div class="sub">數量填 0 表示移除該品項</div>`;
+ window._oeItems=ds}
+function saveOrderEdit(id){const items=window._oeItems.map((d,i)=>({
+   name:d['品項'],unit:d['單位'],qty:+document.getElementById('oe-q-'+id+'-'+i).value}))
+  .filter(x=>x.qty>0);
+ if(!items.length)return alert('至少保留一個品項');
+ act('orderEdit',{orderId:id,items})}
 function logout(){sessionStorage.removeItem('admintoken');sessionStorage.removeItem('admindata');location.reload()}
 if(token)show();
 </script></body></html>
