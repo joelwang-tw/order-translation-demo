@@ -20,7 +20,7 @@ button.danger{background:#7b2d26;color:#fff;border:0;border-radius:8px;padding:8
 <div id="app" style="display:none"><header><h1>🥬 廠商後台 <button class="ghost noprint" style="float:right" onclick="load()">重新整理</button></h1></header>
 <div class="tabs" id="tabs"></div><main id="main"></main></div>
 <script>
-const API_URL='https://script.google.com/macros/s/AKfycbyd74OEZ5Wh_D2ez4lcxIWrP8bnS7fQlskS31wHF3XZZnmMozq-vnGR8E0NY2gKkkJM/exec';
+const API_URL='https://script.google.com/macros/s/AKfycbylq8H95dsTctPgZk678gUKagc8ANN0NO1Uui4yAu1reM_C9395t5XcVaJoTaNx_2Iq/exec';
 let token=sessionStorage.getItem('admintoken')||'',data=null,tab='orders';
 async function api(body){const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)});return r.json()}
 async function login(){document.getElementById('lmsg').textContent='登入中…';
