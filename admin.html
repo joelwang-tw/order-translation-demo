@@ -1,0 +1,66 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>廠商後台</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:#111;color:#f2f2f2}
+header{position:sticky;top:0;background:#1b1b1b;padding:12px 16px;border-bottom:1px solid #333;z-index:5}
+h1{font-size:18px;margin:0}input,select{width:100%;padding:10px;border-radius:8px;border:1px solid #444;background:#222;color:#fff;font-size:16px;margin:6px 0}
+.tabs{display:flex;gap:8px;padding:10px 16px;overflow-x:auto}.tabs button{white-space:nowrap;padding:8px 14px;border-radius:999px;border:1px solid #555;background:#222;color:#eee}
+.tabs button.on{background:#2e7d32;border-color:#2e7d32}main{padding:0 16px 40px}
+.card{background:#1e1e1e;border:1px solid #333;border-radius:12px;padding:12px;margin:8px 0}
+.sub{color:#aaa;font-size:13px;margin-top:3px}.tag{display:inline-block;padding:2px 8px;border-radius:999px;background:#333;font-size:12px;margin-left:6px}
+.tag.warn{background:#8d6e00}.tag.ok{background:#2e7d32}
+button.act{background:#2e7d32;color:#fff;border:0;border-radius:8px;padding:8px 12px;margin:6px 6px 0 0}
+button.ghost{background:#2a2a2a;color:#fff;border:1px solid #555;border-radius:8px;padding:8px 12px;margin:6px 6px 0 0}
+button.danger{background:#7b2d26;color:#fff;border:0;border-radius:8px;padding:8px 12px;margin:6px 6px 0 0}
+#login{max-width:360px;margin:60px auto;padding:20px}
+@media print{header,.tabs,.noprint{display:none}body{background:#fff;color:#000}.card{border:1px solid #999;background:#fff}}
+</style></head><body>
+<div id="login"><h1>🥬 廠商後台登入</h1>
+<input id="user" placeholder="帳號"><input id="pass" type="password" placeholder="密碼">
+<button class="act" style="width:100%;padding:13px" onclick="login()">登入</button><p class="sub" id="lmsg"></p></div>
+<div id="app" style="display:none"><header><h1>🥬 廠商後台 <button class="ghost noprint" style="float:right" onclick="load()">重新整理</button></h1></header>
+<div class="tabs" id="tabs"></div><main id="main"></main></div>
+<script>
+const API_URL='https://script.google.com/macros/s/AKfycbyd74OEZ5Wh_D2ez4lcxIWrP8bnS7fQlskS31wHF3XZZnmMozq-vnGR8E0NY2gKkkJM/exec';
+let token=sessionStorage.getItem('admintoken')||'',data=null,tab='orders';
+async function api(body){const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)});return r.json()}
+async function login(){const d=await api({action:'adminLogin',user:document.getElementById('user').value,password:document.getElementById('pass').value});
+ if(!d.ok){document.getElementById('lmsg').textContent=d.error;return}
+ token=d.token;sessionStorage.setItem('admintoken',token);show()}
+async function show(){document.getElementById('login').style.display='none';document.getElementById('app').style.display='block';await load()}
+async function load(){const d=await api({action:'adminData',token});
+ if(!d.ok){alert(d.error);sessionStorage.removeItem('admintoken');location.reload();return}
+ data=d;renderTabs();render()}
+async function act(op,extra){const d=await api({action:'adminAction',token,op,...extra});
+ if(!d.ok)alert(d.error);await load()}
+const TABS=[['orders','訂單'],['customers','客戶'],['items','品項'],['settings','設定']];
+function renderTabs(){document.getElementById('tabs').innerHTML=TABS.map(([k,n])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';renderTabs();render()">${n}</button>`).join('')}
+function esc(s){return String(s??'').replace(/</g,'&lt;')}
+function render(){const m=document.getElementById('main');
+ if(tab==='orders'){const today=new Date().toISOString().slice(0,10);
+  m.innerHTML=data.orders.slice().reverse().map(o=>{const ds=data.details.filter(d=>String(d['訂單編號'])===String(o['訂單編號']));
+   return `<div class="card"><b>${esc(o['客戶店名'])}</b><span class="tag ${o['狀態']==='待確認'?'warn':'ok'}">${esc(o['狀態'])}</span>
+   <div class="sub">${esc(o['訂單編號'])}｜出貨 ${esc(String(o['出貨日期']).slice(0,10))} ${esc(o['寄送時間'])}｜${esc(o['電話'])}${o['備註']?'｜'+esc(o['備註']):''}</div>
+   <div>${ds.map(d=>`${esc(d['品項'])} ${esc(d['數量'])}${esc(d['單位'])}`).join('、')}</div>
+   <span class="noprint"><button class="act" onclick="act('orderStatus',{orderId:'${o['訂單編號']}',status:'已確認'})">確認</button>
+   <button class="ghost" onclick="act('orderStatus',{orderId:'${o['訂單編號']}',status:'已出貨'})">已出貨</button>
+   <button class="danger" onclick="if(confirm('確定取消這筆訂單？'))act('orderStatus',{orderId:'${o['訂單編號']}',status:'已取消'})">取消</button>
+   <button class="ghost" onclick="window.print()">列印</button></span></div>`}).join('')||'<p>目前沒有訂單</p>'}
+ else if(tab==='customers'){m.innerHTML=data.customers.map(c=>`<div class="card"><b>${esc(c['客戶店名'])}</b>
+  <span class="tag ${c['狀態']==='待審核'?'warn':'ok'}">${esc(c['狀態'])}</span>
+  <div class="sub">代碼 ${esc(c['客戶代碼'])}｜${esc(c['聯絡人姓名'])}｜${esc(c['電話'])}｜${esc(c['地址'])}</div>
+  ${c['狀態']==='待審核'?`<button class="act" onclick="act('customerStatus',{code:'${c['客戶代碼']}',status:'啟用'})">核准</button>`:''}
+  <button class="danger" onclick="if(confirm('確定停用這個客戶？'))act('customerStatus',{code:'${c['客戶代碼']}',status:'停用'})">停用</button></div>`).join('')||'<p>目前沒有客戶</p>'}
+ else if(tab==='items'){m.innerHTML=`<div class="card"><b>新增品項</b>
+  <input id="ni-cat" placeholder="類別"><input id="ni-name" placeholder="標準品項名稱"><input id="ni-alias" placeholder="俗名/別名">
+  <input id="ni-def" placeholder="預設單位（例如：斤）"><input id="ni-units" placeholder="可用單位（例如：斤、箱）">
+  <button class="act" onclick="saveItem()">新增</button></div>`+
+  data.items.map(i=>`<div class="card"><b>${esc(i['標準品項名稱'])}</b><span class="tag ${i['是否上架']==='否'?'warn':'ok'}">${i['是否上架']==='否'?'已下架':'上架中'}</span>
+  <div class="sub">${esc(i['類別'])}${i['別名']?'｜'+esc(i['別名']):''}｜單位 ${esc(i['可用單位'])}</div>
+  <button class="ghost" onclick="act('itemToggle',{name:'${esc(i['標準品項名稱'])}',on:${i['是否上架']==='否'}})">${i['是否上架']==='否'?'上架':'下架'}</button></div>`).join('')}
+ else{m.innerHTML=data.settings.map(s=>`<div class="card"><b>${esc(s['項目'])}</b><div class="sub">${esc(s['說明'])}</div>
+  <input id="set-${esc(s['項目'])}" value="${esc(s['值'])}">
+  <button class="act" onclick="act('settingSave',{key:'${esc(s['項目'])}',value:document.getElementById('set-${esc(s['項目'])}').value})">儲存</button></div>`).join('')}}
+async function saveItem(){const g=id=>document.getElementById(id).value.trim();
+ await act('itemSave',{item:{cat:g('ni-cat')||'其他',name:g('ni-name'),alias:g('ni-alias'),def:g('ni-def'),units:g('ni-units')||g('ni-def')}})}
+if(token)show();
+</script></body></html>
