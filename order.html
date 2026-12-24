@@ -51,7 +51,7 @@ function chg(n,d){cart[n].qty=normQty(cart[n].qty+d);if(cart[n].qty<=0)delete ca
 function setQty(n,v){v=normQty(v);if(v<=0)delete cart[n];else cart[n].qty=v;render()}
 function openCart(){const d=new Date();d.setDate(d.getDate()+(d.getHours()>=3?1:0));
  document.getElementById('date').value=d.toISOString().slice(0,10);
- document.getElementById('store').value=localStorage.getItem('store')||'';document.getElementById('phone').value=localStorage.getItem('phone')||'09';
+ document.getElementById('store').value=localStorage.getItem('store')||'';document.getElementById('contact').value=localStorage.getItem('contact')||'';document.getElementById('address').value=localStorage.getItem('address')||'';document.getElementById('phone').value=localStorage.getItem('phone')||'09';
  document.getElementById('cart').innerHTML=Object.entries(cart).map(([n,c])=>{const i=ITEMS.find(x=>x.name===n);
  return `<div class="row"><span>${n}</span><span><input type="number" min="0.5" step="0.5" value="${c.qty}" style="width:70px;display:inline" onchange="setQty('${n}',this.value);openCart()">
  <select style="width:90px;display:inline" onchange="cart['${n}'].unit=this.value">${i.units.map(u=>`<option ${u===c.unit?'selected':''}>${u}</option>`).join('')}</select></span></div>`}).join('')||'<p>尚未選品</p>';
@@ -93,19 +93,22 @@ async function loadHistory(silent){
  const phone=localStorage.getItem('phone')||'';
  try{const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain'},
   body:JSON.stringify({action:'myOrders',lineUserId,phone})});const d=await r.json();
-  if(d.customer){localStorage.setItem('store',d.customer.store);localStorage.setItem('phone',d.customer.phone)}
+  if(d.customer){localStorage.setItem('store',d.customer.store);localStorage.setItem('phone',d.customer.phone);localStorage.setItem('contact',d.customer.contact||'');localStorage.setItem('address',d.customer.address||'')}
   if(silent)return;
   if(!d.orders||!d.orders.length){document.getElementById('histbody').innerHTML='<p>目前沒有歷史訂單</p>';return}
   const byId={};(d.details||[]).forEach(x=>{(byId[x['訂單編號']]=byId[x['訂單編號']]||[]).push(x)});
   window._hist=byId;
-  document.getElementById('histbody').innerHTML=d.orders.slice().reverse().map(o=>
-   `<div class="card"><b>${o['出貨日期']} ${o['寄送時間']||''}</b> <span class="tag">${o['狀態']}</span>
-    <div class="sub">${o['訂單編號']}</div>
-    ${(byId[o['訂單編號']]||[]).map(x=>`<div class="row"><span>${x['品項']}</span><span>${x['數量']} ${x['單位']}</span></div>`).join('')}
-    <button class="act" onclick="reorder('${o['訂單編號']}')">再叫一次</button></div>`).join('');
+  document.getElementById('histbody').innerHTML=d.orders.slice().reverse().map(o=>{
+   const items=byId[o['訂單編號']]||[];const dt=String(o['出貨日期']).slice(0,10);
+   return `<div class="card" style="background:#262626;border:1px solid #444"><b>${dt} ${o['寄送時間']||''}</b> <span class="tag">${o['狀態']}</span>
+    <div class="sub">${o['訂單編號']}｜共 ${items.length} 項</div>
+    ${items.slice(0,1).map(x=>`<div class="row"><span>${x['品項']}</span><span>${x['數量']} ${x['單位']}</span></div>`).join('')}
+    ${items.length>1?`<div id="hx-${o['訂單編號']}" style="display:none">${items.slice(1).map(x=>`<div class="row"><span>${x['品項']}</span><span>${x['數量']} ${x['單位']}</span></div>`).join('')}</div>
+    <button class="ghost" onclick="const e=document.getElementById('hx-${o['訂單編號']}');e.style.display=e.style.display==='none'?'block':'none';this.textContent=e.style.display==='none'?'展開全部品項':'收起'">展開全部品項</button>`:''}
+    <button class="act" onclick="reorder('${o['訂單編號']}')">再叫一次</button></div>`}).join('');
  }catch(e){if(!silent)document.getElementById('histbody').textContent='載入失敗，後端可能尚未更新'}
 }
 function reorder(id){cart={};(window._hist[id]||[]).forEach(x=>{cart[x['品項']]={qty:+x['數量'],unit:x['單位']}});
- hist.close();render();window.scrollTo(0,0)}
+ hist.close();render();openCart()}
 </script>
 </body></html>

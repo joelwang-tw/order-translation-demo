@@ -13,7 +13,7 @@ button.ghost{background:#2a2a2a;color:#fff;border:1px solid #555;border-radius:8
 button.danger{background:#7b2d26;color:#fff;border:0;border-radius:8px;padding:8px 12px;margin:6px 6px 0 0}
 #login{max-width:360px;margin:60px auto;padding:20px}
 @media print{header,.tabs,.noprint{display:none}body{background:#fff;color:#000}.card{border:1px solid #999;background:#fff}}
-</style></head><body>
+input[type=date]{-webkit-appearance:none;appearance:none;text-align:left}</style></head><body>
 <div id="login"><h1>🥬 廠商後台登入</h1><p><a href="portal.html" style="color:#8bc34a;text-decoration:none">← 回首頁</a></p>
 <input id="user" type="text" autocomplete="username" placeholder="帳號" onkeydown="if(event.key==='Enter')document.getElementById('pass').focus()"><input id="pass" type="password" autocomplete="current-password" placeholder="密碼" onkeydown="if(event.key==='Enter')login()">
 <button id="loginbtn" class="act" style="width:100%;padding:13px" onclick="login()">登入</button><p class="sub" id="lmsg"></p></div>
@@ -57,7 +57,10 @@ function render(){const m=document.getElementById('main');
   <span class="tag ${c['狀態']==='待審核'?'warn':'ok'}">${esc(c['狀態'])}</span>
   <div class="sub">代碼 ${esc(c['客戶代碼'])}｜${esc(c['聯絡人姓名'])}｜${esc(c['電話'])}｜${esc(c['地址'])}</div>
   ${c['狀態']==='待審核'?`<button class="act" onclick="act('customerStatus',{code:'${c['客戶代碼']}',status:'啟用'})">核准</button>`:''}
-  <button class="danger" onclick="if(confirm('確定停用這個客戶？'))act('customerStatus',{code:'${c['客戶代碼']}',status:'停用'})">停用</button></div>`).join('')||'<p>目前沒有客戶</p>'}
+  <button class="danger" onclick="if(confirm('確定停用這個客戶？'))act('customerStatus',{code:'${c['客戶代碼']}',status:'停用'})">停用</button>
+  <button class="ghost" onclick="editCustomer('${c['客戶代碼']}')">編輯</button>
+  <button class="ghost" onclick="mergeCustomer('${c['客戶代碼']}')">合併到…</button>
+  <div id="ce-${c['客戶代碼']}"></div></div>`).join('')||'<p>目前沒有客戶</p>'}
  else if(tab==='items'){const cats=['全部',...new Set(data.items.map(i=>i['類別']||'其他'))];
   const rows=data.items.filter(i=>(itemCat==='全部'||(i['類別']||'其他')===itemCat)
    &&(itemOn==='全部'||(itemOn==='上架中')!==(i['是否上架']==='否'))
@@ -119,12 +122,24 @@ function render(){const m=document.getElementById('main');
    ${Object.entries(sum).sort().map(([k,v])=>`<div class="row"><span>${esc(k.split('|')[0])}</span><b>${v} ${esc(k.split('|')[1])}</b></div>`).join('')||'<p class="sub">無已確認訂單</p>'}</div>`
    +os.map(o=>`<div class="card"><b>${esc(o['客戶店名'])}</b> <span class="sub">${esc(o['電話'])}｜${esc(o['寄送時間']||'')}</span>
     <div class="sub">${esc(o['訂單編號'])}${o['備註']?'｜備註：'+esc(o['備註']):''}</div>
-    ${ds.filter(d=>String(d['訂單編號'])===String(o['訂單編號'])).map(d=>`<div class="row"><span>${esc(d['品項'])}</span><b>${esc(d['數量'])} ${esc(d['單位'])}</b></div>`).join('')}</div>`).join('')}
+    ${(()=>{const it=ds.filter(d=>String(d['訂單編號'])===String(o['訂單編號']));
+      return it.slice(0,1).map(d=>`<div class="row"><span>${esc(d['品項'])}</span><b>${esc(d['數量'])} ${esc(d['單位'])}</b></div>`).join('')
+      +(it.length>1?`<div id="sx-${o['訂單編號']}" style="display:none">${it.slice(1).map(d=>`<div class="row"><span>${esc(d['品項'])}</span><b>${esc(d['數量'])} ${esc(d['單位'])}</b></div>`).join('')}</div>
+      <button class="ghost noprint" onclick="const e=document.getElementById('sx-${o['訂單編號']}');e.style.display=e.style.display==='none'?'block':'none';this.textContent=e.style.display==='none'?'展開全部品項':'收起'">展開全部品項</button>`:'')})()}</div>`).join('')}
  else{m.innerHTML=data.settings.map(s=>`<div class="card"><b>${esc(s['項目'])}</b><div class="sub">${esc(s['說明'])}</div>
   <input id="set-${esc(s['項目'])}" value="${esc(s['值'])}">
   <button class="act" onclick="act('settingSave',{key:'${esc(s['項目'])}',value:document.getElementById('set-${esc(s['項目'])}').value})">儲存</button></div>`).join('')}}
 async function saveItem(){const g=id=>document.getElementById(id).value.trim();
  await act('itemSave',{item:{cat:g('ni-cat')||'其他',name:g('ni-name'),alias:g('ni-alias'),def:g('ni-def'),units:g('ni-units')||g('ni-def')}})}
+function editCustomer(code){const c=data.customers.find(x=>String(x['客戶代碼'])===String(code));
+ document.getElementById('ce-'+code).innerHTML=
+ `<input id="ce-store-${code}" value="${esc(c['客戶店名'])}" placeholder="店名">
+  <input id="ce-contact-${code}" value="${esc(c['聯絡人姓名'])}" placeholder="聯絡人">
+  <input id="ce-phone-${code}" value="${esc(c['電話'])}" placeholder="電話">
+  <input id="ce-address-${code}" value="${esc(c['地址'])}" placeholder="地址">
+  <button class="act" onclick="act('customerEdit',{code:'${code}',store:document.getElementById('ce-store-${code}').value,contactName:document.getElementById('ce-contact-${code}').value,phone:document.getElementById('ce-phone-${code}').value,address:document.getElementById('ce-address-${code}').value})">儲存修改</button>`}
+function mergeCustomer(from){const to=prompt('把 '+from+' 合併到哪個客戶代碼？訂單會搬過去，'+from+' 會停用');
+ if(to&&confirm('確定把 '+from+' 合併到 '+to+'？'))act('customerMerge',{from:from,to:to.trim()})}
 function logout(){sessionStorage.removeItem('admintoken');sessionStorage.removeItem('admindata');location.reload()}
 if(token)show();
 </script></body></html>
