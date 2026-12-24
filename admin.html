@@ -21,7 +21,8 @@ button.danger{background:#7b2d26;color:#fff;border:0;border-radius:8px;padding:8
 .slip table{width:100%;border-collapse:collapse;margin-top:10px}
 .slip th,.slip td{border:1px solid #444;padding:7px 10px;text-align:left}
 .slip h2{margin:0 0 8px;font-size:22px}.slip .meta{line-height:1.9;color:#ccc}
-input[type=date]{-webkit-appearance:none;appearance:none;text-align:left}</style></head><body>
+input[type=date]{-webkit-appearance:none;appearance:none;text-align:left}html,body{overscroll-behavior:none}dialog{overscroll-behavior:contain}body:has(dialog[open]){overflow:hidden}
+</style></head><body>
 <div id="login"><h1>🥬 廠商後台登入</h1><p><a href="portal.html" style="color:#8bc34a;text-decoration:none">← 回首頁</a></p>
 <input id="user" type="text" autocomplete="username" placeholder="帳號" onkeydown="if(event.key==='Enter')document.getElementById('pass').focus()"><input id="pass" type="password" autocomplete="current-password" placeholder="密碼" onkeydown="if(event.key==='Enter')login()">
 <button id="loginbtn" class="act" style="width:100%;padding:13px" onclick="login()">登入</button><p class="sub" id="lmsg"></p></div>
