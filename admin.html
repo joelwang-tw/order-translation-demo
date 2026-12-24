@@ -29,9 +29,11 @@ async function login(){document.getElementById('lmsg').textContent='登入中…
  if(!d.ok){document.getElementById('lmsg').textContent=d.error;return}
  token=d.token;sessionStorage.setItem('admintoken',token);show()}
 async function show(){document.getElementById('login').style.display='none';document.getElementById('app').style.display='block';await load()}
-async function load(){const d=await api({action:'adminData',token});
+async function load(){const cached=sessionStorage.getItem('admindata');
+ if(cached&&!data){data=JSON.parse(cached);renderTabs();render()}
+ const d=await api({action:'adminData',token});
  if(!d.ok){alert(d.error);sessionStorage.removeItem('admintoken');location.reload();return}
- data=d;renderTabs();render()}
+ data=d;sessionStorage.setItem('admindata',JSON.stringify(d));renderTabs();render()}
 async function act(op,extra){const d=await api({action:'adminAction',token,op,...extra});
  if(!d.ok)alert(d.error);await load()}
 const TABS=[['orders','訂單'],['customers','客戶'],['items','品項'],['settings','設定']];
