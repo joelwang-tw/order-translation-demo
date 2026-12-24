@@ -39,7 +39,8 @@ async function load(){const cached=sessionStorage.getItem('admindata');
  data=d;sessionStorage.setItem('admindata',JSON.stringify(d));renderTabs();render()}
 async function act(op,extra){const d=await api({action:'adminAction',token,op,...extra});
  if(!d.ok)alert(d.error);await load()}
-const TABS=[['orders','訂單'],['customers','客戶'],['items','品項'],['settings','設定']];
+const TABS=[['orders','訂單'],['customers','客戶'],['items','品項'],['analytics','分析'],['settings','設定']];
+let aFrom='',aTo='';
 function renderTabs(){document.getElementById('tabs').innerHTML=TABS.map(([k,n])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';renderTabs();render()">${n}</button>`).join('')}
 function esc(s){return String(s??'').replace(/</g,'&lt;')}
 function render(){const m=document.getElementById('main');
@@ -70,6 +71,39 @@ function render(){const m=document.getElementById('main');
   <span class="sub">共 ${rows.length} 項</span></div></div>`+rows.map(i=>`<div class="card"><b>${esc(i['標準品項名稱'])}</b><span class="tag ${i['是否上架']==='否'?'warn':'ok'}">${i['是否上架']==='否'?'已下架':'上架中'}</span>
   <div class="sub">${esc(i['類別'])}${i['別名']?'｜'+esc(i['別名']):''}｜單位 ${esc(i['可用單位'])}</div>
   <button class="ghost" onclick="act('itemToggle',{name:'${esc(i['標準品項名稱'])}',on:${i['是否上架']==='否'}})">${i['是否上架']==='否'?'上架':'下架'}</button></div>`).join('')}
+
+ else if(tab==='analytics'){
+  const dates=data.orders.map(o=>String(o['出貨日期']).slice(0,10)).filter(Boolean).sort();
+  if(!aFrom)aFrom=dates[0]||new Date().toISOString().slice(0,10);
+  if(!aTo)aTo=dates[dates.length-1]||aFrom;
+  const os=data.orders.filter(o=>{const d=String(o['出貨日期']).slice(0,10);return d>=aFrom&&d<=aTo});
+  const ids=new Set(os.map(o=>String(o['訂單編號'])));
+  const ds=data.details.filter(d=>ids.has(String(d['訂單編號'])));
+  const qty=ds.reduce((a,d)=>a+(+d['數量']||0),0);
+  const custs=new Set(os.map(o=>o['客戶代碼']||o['客戶店名']));
+  const byItem={},byCat={},byDay={},byStatus={},byTime={},byCust={};
+  const catOf={};data.items.forEach(i=>catOf[i['標準品項名稱']]=i['類別']||'其他');
+  ds.forEach(d=>{byItem[d['品項']]=(byItem[d['品項']]||0)+(+d['數量']||0);
+   const c=catOf[d['品項']]||'其他';byCat[c]=(byCat[c]||0)+(+d['數量']||0)});
+  os.forEach(o=>{const d=String(o['出貨日期']).slice(0,10);byDay[d]=(byDay[d]||0)+1;
+   byStatus[o['狀態']]=(byStatus[o['狀態']]||0)+1;
+   byTime[o['寄送時間']||'未填']=(byTime[o['寄送時間']||'未填']||0)+1;
+   byCust[o['客戶店名']]=(byCust[o['客戶店名']]||0)+1});
+  const bars=(obj,unit)=>{const e=Object.entries(obj).sort((a,b)=>b[1]-a[1]).slice(0,10);
+   const max=Math.max(1,...e.map(x=>x[1]));
+   return e.map(([k,v])=>`<div style="margin:7px 0"><div style="display:flex;justify-content:space-between;font-size:14px"><span>${esc(k)}</span><b>${v}${unit}</b></div>
+   <div style="background:#333;border-radius:6px;height:14px"><div style="background:#43a047;height:14px;border-radius:6px;width:${Math.round(v/max*100)}%"></div></div></div>`).join('')||'<p class="sub">無資料</p>'};
+  const stat=(n,v)=>`<div style="flex:1;min-width:100px;background:#262626;border-radius:12px;padding:14px;text-align:center"><div style="font-size:26px;font-weight:700">${v}</div><div class="sub">${n}</div></div>`;
+  m.innerHTML=`<div class="card"><b>日期區間（出貨日期）</b>
+   <div style="display:flex;gap:8px;align-items:center"><input type="date" value="${aFrom}" onchange="aFrom=this.value;render()"><span>～</span>
+   <input type="date" value="${aTo}" onchange="aTo=this.value;render()"></div></div>
+   <div style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0">${stat('訂單數',os.length)}${stat('品項種類',Object.keys(byItem).length)}${stat('總數量',qty)}${stat('下單客戶',custs.size)}</div>
+   <div class="card"><b>熱門品項 TOP10（數量）</b>${bars(byItem,'')}</div>
+   <div class="card"><b>分類數量</b>${bars(byCat,'')}</div>
+   <div class="card"><b>每日訂單數</b>${bars(byDay,' 單')}</div>
+   <div class="card"><b>訂單狀態</b>${bars(byStatus,' 單')}</div>
+   <div class="card"><b>寄送時間</b>${bars(byTime,' 單')}</div>
+   <div class="card"><b>客戶下單次數 TOP10</b>${bars(byCust,' 次')}</div>`}
  else{m.innerHTML=data.settings.map(s=>`<div class="card"><b>${esc(s['項目'])}</b><div class="sub">${esc(s['說明'])}</div>
   <input id="set-${esc(s['項目'])}" value="${esc(s['值'])}">
   <button class="act" onclick="act('settingSave',{key:'${esc(s['項目'])}',value:document.getElementById('set-${esc(s['項目'])}').value})">儲存</button></div>`).join('')}}
