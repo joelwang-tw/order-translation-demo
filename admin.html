@@ -15,18 +15,21 @@ button.danger{background:#7b2d26;color:#fff;border:0;border-radius:8px;padding:8
 @media print{header,.tabs,.noprint{display:none}body{background:#fff;color:#000}.card{border:1px solid #999;background:#fff}}
 </style></head><body>
 <div id="login"><h1>🥬 廠商後台登入</h1><p><a href="portal.html" style="color:#8bc34a;text-decoration:none">← 回首頁</a></p>
-<input id="user" type="text" autocomplete="username" placeholder="帳號"><input id="pass" type="password" autocomplete="current-password" placeholder="密碼">
-<button class="act" style="width:100%;padding:13px" onclick="login()">登入</button><p class="sub" id="lmsg"></p></div>
-<div id="app" style="display:none"><header style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h1>🥬 廠商後台 <a href="portal.html" style="color:#8bc34a;font-size:14px;text-decoration:none">← 回首頁</a></h1><button class="ghost noprint" style="margin:0;white-space:nowrap" onclick="load()">重新整理</button></header>
+<input id="user" type="text" autocomplete="username" placeholder="帳號" onkeydown="if(event.key==='Enter')document.getElementById('pass').focus()"><input id="pass" type="password" autocomplete="current-password" placeholder="密碼" onkeydown="if(event.key==='Enter')login()">
+<button id="loginbtn" class="act" style="width:100%;padding:13px" onclick="login()">登入</button><p class="sub" id="lmsg"></p></div>
+<div id="app" style="display:none"><header style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h1>🥬 廠商後台 <a href="portal.html" style="color:#8bc34a;font-size:14px;text-decoration:none">← 回首頁</a></h1><span><button class="ghost noprint" style="margin:0;white-space:nowrap" onclick="load()">重新整理</button> <button class="ghost noprint" style="margin:0;white-space:nowrap" onclick="logout()">登出</button></span></header>
 <div class="tabs" id="tabs"></div><main id="main"></main></div>
 <script>
 const API_URL='https://script.google.com/macros/s/AKfycbylq8H95dsTctPgZk678gUKagc8ANN0NO1Uui4yAu1reM_C9395t5XcVaJoTaNx_2Iq/exec';
 let token=sessionStorage.getItem('admintoken')||'',data=null,tab='orders',itemCat='全部',itemQ='',itemOn='全部';
 async function api(body){const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)});return r.json()}
-async function login(){document.getElementById('lmsg').textContent='登入中…';
+async function login(){const u=document.getElementById('user').value.trim(),pw=document.getElementById('pass').value;
+ if(!u||!pw){document.getElementById('lmsg').textContent='請輸入帳號和密碼';return}
+ const btn=document.getElementById('loginbtn');btn.disabled=true;btn.textContent='登入中…（約需數秒）';
+ document.getElementById('lmsg').textContent='';
  let d;try{d=await api({action:'adminLogin',user:document.getElementById('user').value,password:document.getElementById('pass').value})}
- catch(e){document.getElementById('lmsg').textContent='後端尚未更新：請先把新版 Apps Script 程式貼上並部署新版本，再回來登入';return}
- if(!d.ok){document.getElementById('lmsg').textContent=d.error;return}
+ catch(e){btn.disabled=false;btn.textContent='登入';document.getElementById('lmsg').textContent='連線失敗，請再試一次';return}
+ if(!d.ok){btn.disabled=false;btn.textContent='登入';document.getElementById('lmsg').textContent=d.error;return}
  token=d.token;sessionStorage.setItem('admintoken',token);show()}
 async function show(){document.getElementById('login').style.display='none';document.getElementById('app').style.display='block';await load()}
 async function load(){const cached=sessionStorage.getItem('admindata');
@@ -72,5 +75,6 @@ function render(){const m=document.getElementById('main');
   <button class="act" onclick="act('settingSave',{key:'${esc(s['項目'])}',value:document.getElementById('set-${esc(s['項目'])}').value})">儲存</button></div>`).join('')}}
 async function saveItem(){const g=id=>document.getElementById(id).value.trim();
  await act('itemSave',{item:{cat:g('ni-cat')||'其他',name:g('ni-name'),alias:g('ni-alias'),def:g('ni-def'),units:g('ni-units')||g('ni-def')}})}
+function logout(){sessionStorage.removeItem('admintoken');sessionStorage.removeItem('admindata');location.reload()}
 if(token)show();
 </script></body></html>
