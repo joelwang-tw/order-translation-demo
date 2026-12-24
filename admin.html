@@ -67,7 +67,7 @@ function render(){const m=document.getElementById('main');
   <button class="act" onclick="saveItem()">新增</button></div>`+`<div class="card"><input id="item-search" placeholder="搜尋品項，可打俗名" value="${esc(itemQ)}" oninput="itemQ=this.value;render();const el=document.getElementById('item-search');el.focus();el.setSelectionRange(el.value.length,el.value.length)">
   <div style="display:flex;gap:8px;overflow-x:auto;padding:6px 0">${cats.map(c=>`<button class="${itemCat===c?'act':'ghost'}" style="white-space:nowrap;margin:0" onclick="itemCat='${c}';render()">${c}</button>`).join('')}</div>
   <div>${['全部','上架中','已下架'].map(x=>`<button class="${itemOn===x?'act':'ghost'}" onclick="itemOn='${x}';render()">${x}</button>`).join('')}
-  <span class="sub">共 ${rows.length} 項</span></div></div>rows.map(i=>`<div class="card"><b>${esc(i['標準品項名稱'])}</b><span class="tag ${i['是否上架']==='否'?'warn':'ok'}">${i['是否上架']==='否'?'已下架':'上架中'}</span>
+  <span class="sub">共 ${rows.length} 項</span></div></div>`+rows.map(i=>`<div class="card"><b>${esc(i['標準品項名稱'])}</b><span class="tag ${i['是否上架']==='否'?'warn':'ok'}">${i['是否上架']==='否'?'已下架':'上架中'}</span>
   <div class="sub">${esc(i['類別'])}${i['別名']?'｜'+esc(i['別名']):''}｜單位 ${esc(i['可用單位'])}</div>
   <button class="ghost" onclick="act('itemToggle',{name:'${esc(i['標準品項名稱'])}',on:${i['是否上架']==='否'}})">${i['是否上架']==='否'?'上架':'下架'}</button></div>`).join('')}
  else{m.innerHTML=data.settings.map(s=>`<div class="card"><b>${esc(s['項目'])}</b><div class="sub">${esc(s['說明'])}</div>
