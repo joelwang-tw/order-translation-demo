@@ -15,7 +15,7 @@ button.danger{background:#7b2d26;color:#fff;border:0;border-radius:8px;padding:8
 @media print{header,.tabs,.noprint{display:none}body{background:#fff;color:#000}.card{border:1px solid #999;background:#fff}}
 </style></head><body>
 <div id="login"><h1>🥬 廠商後台登入</h1><p><a href="portal.html" style="color:#8bc34a;text-decoration:none">← 回首頁</a></p>
-<input id="user" placeholder="帳號"><input id="pass" type="password" placeholder="密碼">
+<input id="user" type="text" autocomplete="username" placeholder="帳號"><input id="pass" type="password" autocomplete="current-password" placeholder="密碼">
 <button class="act" style="width:100%;padding:13px" onclick="login()">登入</button><p class="sub" id="lmsg"></p></div>
 <div id="app" style="display:none"><header><h1>🥬 廠商後台 <button class="ghost noprint" style="float:right" onclick="load()">重新整理</button></h1></header>
 <div class="tabs" id="tabs"></div><main id="main"></main></div>
@@ -23,7 +23,9 @@ button.danger{background:#7b2d26;color:#fff;border:0;border-radius:8px;padding:8
 const API_URL='https://script.google.com/macros/s/AKfycbyd74OEZ5Wh_D2ez4lcxIWrP8bnS7fQlskS31wHF3XZZnmMozq-vnGR8E0NY2gKkkJM/exec';
 let token=sessionStorage.getItem('admintoken')||'',data=null,tab='orders';
 async function api(body){const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)});return r.json()}
-async function login(){const d=await api({action:'adminLogin',user:document.getElementById('user').value,password:document.getElementById('pass').value});
+async function login(){document.getElementById('lmsg').textContent='登入中…';
+ let d;try{d=await api({action:'adminLogin',user:document.getElementById('user').value,password:document.getElementById('pass').value})}
+ catch(e){document.getElementById('lmsg').textContent='後端尚未更新：請先把新版 Apps Script 程式貼上並部署新版本，再回來登入';return}
  if(!d.ok){document.getElementById('lmsg').textContent=d.error;return}
  token=d.token;sessionStorage.setItem('admintoken',token);show()}
 async function show(){document.getElementById('login').style.display='none';document.getElementById('app').style.display='block';await load()}
