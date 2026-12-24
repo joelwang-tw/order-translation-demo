@@ -20,7 +20,7 @@ pre{white-space:pre-wrap;background:#151515;padding:12px;border-radius:10px}
 <div class="cats" id="cats"></div><main id="list"></main>
 <div class="bar"><span id="count">已選 0 項</span><button onclick="openCart()">查看訂單</button></div>
 <dialog id="dlg"><h2>確認訂單</h2><div id="cart"></div>
-<label>店名／廠商</label><input id="store"><label>聯絡人姓名</label><input id="contact"><label>電話</label><input id="phone" inputmode="tel"><label>送貨地址</label><input id="address">
+<label>店名／廠商</label><input id="store"><label>聯絡人姓名</label><input id="contact"><label>電話</label><input id="phone" inputmode="numeric" maxlength="10" value="09" oninput="fixPhone(this)"><label>送貨地址</label><input id="address">
 <label>出貨日期</label><input id="date" type="date"><label>寄送時間</label><input id="time" placeholder="例如：早上 8 點前">
 <label>備註</label><textarea id="note" rows="2"></textarea>
 <button class="primary" onclick="submitOrder()">送出訂單</button><button class="ghost" onclick="dlg.close()">繼續選品</button>
@@ -37,12 +37,13 @@ function render(){const q=document.getElementById('q').value.trim();
  document.getElementById('list').innerHTML=rows.map(i=>{const c=cart[i.name];return `<div class="item"><div><b>${i.name}</b><div class="sub">${i.cat}${i.alias?'｜'+i.alias:''}｜單位：${i.units.join('、')}</div></div>${c?`<div class="qty"><button onclick="chg('${i.name}',-0.5)">−</button><input type="number" min="0.5" step="0.5" value="${c.qty}" onchange="setQty('${i.name}',this.value)"><span>${c.unit}</span><button onclick="chg('${i.name}',0.5)">＋</button></div>`:`<button class="add" onclick="add('${i.name}')">加入</button>`}</div>`}).join('')||'<p>查無品項</p>';
  document.getElementById('count').textContent='已選 '+Object.keys(cart).length+' 項';localStorage.setItem('cart',JSON.stringify(cart));}
 function add(n){const i=ITEMS.find(x=>x.name===n);cart[n]={qty:1,unit:i.def||i.units[0]};render()}
+function fixPhone(el){let v=el.value.replace(/\D/g,'');if(!v.startsWith('09'))v='09'+v.replace(/^0?9?/,'');el.value=v.slice(0,10)}
 function normQty(v){v=Math.round((+v||0)*2)/2;return v}
 function chg(n,d){cart[n].qty=normQty(cart[n].qty+d);if(cart[n].qty<=0)delete cart[n];render()}
 function setQty(n,v){v=normQty(v);if(v<=0)delete cart[n];else cart[n].qty=v;render()}
 function openCart(){const d=new Date();d.setDate(d.getDate()+(d.getHours()>=3?1:0));
  document.getElementById('date').value=d.toISOString().slice(0,10);
- document.getElementById('store').value=localStorage.getItem('store')||'';document.getElementById('phone').value=localStorage.getItem('phone')||'';
+ document.getElementById('store').value=localStorage.getItem('store')||'';document.getElementById('phone').value=localStorage.getItem('phone')||'09';
  document.getElementById('cart').innerHTML=Object.entries(cart).map(([n,c])=>{const i=ITEMS.find(x=>x.name===n);
  return `<div class="row"><span>${n}</span><span><input type="number" min="0.5" step="0.5" value="${c.qty}" style="width:70px;display:inline" onchange="setQty('${n}',this.value);openCart()">
  <select style="width:90px;display:inline" onchange="cart['${n}'].unit=this.value">${i.units.map(u=>`<option ${u===c.unit?'selected':''}>${u}</option>`).join('')}</select></span></div>`}).join('')||'<p>尚未選品</p>';
