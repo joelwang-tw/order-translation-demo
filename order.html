@@ -24,7 +24,7 @@ pre{white-space:pre-wrap;background:#151515;padding:12px;border-radius:10px}
 </style></head><body>
 <header><h1>🥬 選品下單 <a href="portal.html" style="color:#8bc34a;font-size:14px;text-decoration:none">← 回首頁</a></h1><input id="q" placeholder="搜尋品項，可打俗名，例如：高麗菜"></header>
 <div class="cats" id="cats"></div><main id="list"></main>
-<div class="bar"><span id="count">已選 0 項</span><button class="ghost" style="width:auto;padding:10px 14px" onclick="loadHistory()">歷史訂單</button> <button onclick="openCart()">查看訂單</button></div>
+<div class="bar"><span id="count" style="white-space:nowrap">已選 0 項</span><button class="ghost" style="flex:1;height:48px;margin:0" onclick="loadHistory()">歷史訂單</button><button style="flex:1;height:48px;margin:0" onclick="openCart()">查看訂單</button></div>
 <dialog id="dlg"><div class="dlg-head"><h2>確認訂單</h2><button class="dlg-x" onclick="dlg.close()">✕</button></div><div class="dlg-body"><div id="cart"></div>
 <label>店名／廠商 <span class="req">*必填</span></label><input id="store"><label>聯絡人姓名</label><input id="contact"><label>電話 <span class="req">*必填</span></label><input id="phone" inputmode="numeric" maxlength="10" value="09" oninput="fixPhone(this)"><label>送貨地址 <span class="req">*必填</span></label><input id="address">
 <label>出貨日期</label><input id="date" type="date"><label>寄送時間</label><select id="time"><option selected>上午</option><option>下午</option></select>
