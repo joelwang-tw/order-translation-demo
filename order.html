@@ -10,7 +10,13 @@ main{padding:0 16px 120px}.item{display:flex;justify-content:space-between;align
 .qty{display:flex;align-items:center;gap:6px}.qty button{width:34px;height:34px;border-radius:50%;border:1px solid #555;background:#2a2a2a;color:#fff;font-size:18px}.qty input{width:64px;text-align:center;padding:8px 4px}.qty span{color:#ccc;font-size:14px}
 .bar{position:fixed;left:0;right:0;bottom:0;background:#1b1b1b;border-top:1px solid #333;padding:12px 16px;display:flex;gap:10px;align-items:center}
 .bar button{flex:1;background:#2e7d32;color:#fff;border:0;border-radius:10px;padding:13px;font-size:16px}
-dialog{border:0;border-radius:16px;background:#1e1e1e;color:#fff;width:min(94vw,520px);max-width:94vw;max-height:90vh;overflow-y:auto;overflow-x:hidden;padding:16px}
+dialog{border:0;border-radius:16px;background:#1e1e1e;color:#fff;width:min(94vw,520px);max-width:94vw;max-height:92dvh;overflow:hidden;padding:0;overscroll-behavior:contain}
+.dlg-head{position:sticky;top:0;background:#1e1e1e;padding:14px 16px 8px;display:flex;justify-content:space-between;align-items:center;z-index:2}
+.dlg-head h2{margin:0;font-size:19px}.dlg-x{background:#2a2a2a;color:#fff;border:1px solid #555;border-radius:50%;width:36px;height:36px;font-size:17px;flex:none}
+.dlg-body{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:0 16px 12px;max-height:calc(92dvh - 150px);-webkit-overflow-scrolling:touch}
+.dlg-foot{position:sticky;bottom:0;background:#1e1e1e;padding:10px 16px 16px;border-top:1px solid #333}
+dialog input,dialog select,dialog textarea{height:46px}dialog textarea{height:auto}
+.req{color:#ff8a80}
 dialog label{display:block;margin:12px 0 5px;color:#ccc;font-size:14px}.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #333;flex-wrap:wrap}.row span{min-width:0}
 .primary{background:#2e7d32;color:#fff;border:0;border-radius:10px;padding:13px;width:100%;font-size:16px;margin-top:14px}
 .ghost{background:#2a2a2a;color:#fff;border:1px solid #555;border-radius:10px;padding:12px;width:100%;margin-top:8px}
@@ -19,11 +25,11 @@ pre{white-space:pre-wrap;background:#151515;padding:12px;border-radius:10px}
 <header><h1>🥬 選品下單 <a href="portal.html" style="color:#8bc34a;font-size:14px;text-decoration:none">← 回首頁</a></h1><input id="q" placeholder="搜尋品項，可打俗名，例如：高麗菜"></header>
 <div class="cats" id="cats"></div><main id="list"></main>
 <div class="bar"><span id="count">已選 0 項</span><button onclick="openCart()">查看訂單</button></div>
-<dialog id="dlg"><h2>確認訂單</h2><div id="cart"></div>
-<label>店名／廠商</label><input id="store"><label>聯絡人姓名</label><input id="contact"><label>電話</label><input id="phone" inputmode="numeric" maxlength="10" value="09" oninput="fixPhone(this)"><label>送貨地址</label><input id="address">
-<label>出貨日期</label><input id="date" type="date"><label>寄送時間</label><input id="time" placeholder="例如：早上 8 點前">
+<dialog id="dlg"><div class="dlg-head"><h2>確認訂單</h2><button class="dlg-x" onclick="dlg.close()">✕</button></div><div class="dlg-body"><div id="cart"></div>
+<label>店名／廠商 <span class="req">*必填</span></label><input id="store"><label>聯絡人姓名</label><input id="contact"><label>電話 <span class="req">*必填</span></label><input id="phone" inputmode="numeric" maxlength="10" value="09" oninput="fixPhone(this)"><label>送貨地址 <span class="req">*必填</span></label><input id="address">
+<label>出貨日期</label><input id="date" type="date"><label>寄送時間</label><select id="time"><option selected>上午</option><option>下午</option></select>
 <label>備註</label><textarea id="note" rows="2"></textarea>
-<button class="primary" onclick="submitOrder()">送出訂單</button><button class="ghost" onclick="dlg.close()">繼續選品</button>
+</div><div class="dlg-foot"><button class="primary" style="margin-top:0" onclick="submitOrder()">送出訂單</button><button class="ghost" onclick="dlg.close()">繼續選品</button></div>
 </dialog><dialog id="done"><div id="result"></div><button class="primary" onclick="done.close()">知道了</button></dialog>
 <script>
 const API_URL='https://script.google.com/macros/s/AKfycbylq8H95dsTctPgZk678gUKagc8ANN0NO1Uui4yAu1reM_C9395t5XcVaJoTaNx_2Iq/exec'; // Apps Script /exec 網址，部署後填入
@@ -49,7 +55,7 @@ function openCart(){const d=new Date();d.setDate(d.getDate()+(d.getHours()>=3?1:
  <select style="width:90px;display:inline" onchange="cart['${n}'].unit=this.value">${i.units.map(u=>`<option ${u===c.unit?'selected':''}>${u}</option>`).join('')}</select></span></div>`}).join('')||'<p>尚未選品</p>';
  dlg.showModal()}
 function submitOrder(){const store=document.getElementById('store').value.trim(),phone=document.getElementById('phone').value.trim();
- if(!Object.keys(cart).length)return alert('請先選品項');if(!store||!phone)return alert('請填店名和電話');
+ if(!Object.keys(cart).length)return alert('請先選品項');if(!store||phone.length<10||!document.getElementById('address').value.trim())return alert('店名、電話（10碼）和送貨地址為必填');
  localStorage.setItem('store',store);localStorage.setItem('phone',phone);
  const lines=[`【叫貨】${store}`,`電話：${phone}`,`出貨：${document.getElementById('date').value} ${document.getElementById('time').value}`,
  ...Object.entries(cart).map(([n,c])=>`${n} ${c.qty}${c.unit}`)];
