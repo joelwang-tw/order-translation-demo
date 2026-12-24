@@ -72,7 +72,8 @@ function render(){const m=document.getElementById('main');
      :'';
    return `<div class="card"><b>${esc(o['客戶店名'])}</b><span class="tag ${tagCls(st)}">${esc(st)}</span>${o['修改標記']?`<span class="tag mod">${esc(o['修改標記'])}</span>`:''}
    <div class="sub">${esc(o['訂單編號'])}｜出貨 ${esc(String(o['出貨日期']).slice(0,10))} ${esc(o['寄送時間'])}｜${esc(o['電話'])}${o['備註']?'｜'+esc(o['備註']):''}</div>
-   <div>${ds.map(d=>`${esc(d['品項'])} ${esc(d['數量'])}${esc(d['單位'])}`).join('、')}</div>
+   <div>${ds.length?esc(ds[0]['品項'])+' '+esc(ds[0]['數量'])+esc(ds[0]['單位']):''}${ds.length>1?` <span id="oi-${o['訂單編號']}" style="display:none">、${ds.slice(1).map(d=>esc(d['品項'])+' '+esc(d['數量'])+esc(d['單位'])).join('、')}</span>
+   <button class="ghost noprint" style="margin:0;padding:2px 12px" onclick="const e=document.getElementById('oi-${o['訂單編號']}');const open=e.style.display==='none';e.style.display=open?'inline':'none';this.textContent=open?'∧':'∨ 共'+${ds.length}+'項'">∨ 共${ds.length}項</button>`:''}</div>
    <span class="noprint">${btns}
    ${(st==='待確認'||st==='已確認')?`<button class="ghost" onclick="editOrder('${o['訂單編號']}')">編輯</button>`:''}
    <button class="ghost" onclick="window.print()">列印</button></span>
@@ -80,7 +81,7 @@ function render(){const m=document.getElementById('main');
  else if(tab==='customers'){m.innerHTML=data.customers.map(c=>`<div class="card"><b>${esc(c['客戶店名'])}</b>
   <span class="tag ${c['狀態']==='待審核'?'warn':'ok'}">${esc(c['狀態'])}</span>
   <div class="sub">代碼 ${esc(c['客戶代碼'])}｜${esc(c['聯絡人姓名'])}｜${esc(c['電話'])}｜${esc(c['地址'])}</div>
-  ${c['狀態']==='待審核'?`<button class="act" onclick="act('customerStatus',{code:'${c['客戶代碼']}',status:'啟用'})">核准</button>`:c['狀態']==='停用'?`<button class="act" onclick="act('customerStatus',{code:'${c['客戶代碼']}',status:'啟用'})">啟用</button>`:''}
+  ${c['狀態']==='待審核'?`<button class="act" onclick="act('customerStatus',{code:'${c['客戶代碼']}',status:'啟用'})">核准</button>`:c['狀態']==='停用'?`<button class="ship" onclick="act('customerStatus',{code:'${c['客戶代碼']}',status:'啟用'})">啟用</button>`:''}
   <button class="danger" onclick="if(confirm('確定停用這個客戶？'))act('customerStatus',{code:'${c['客戶代碼']}',status:'停用'})">停用</button>
   <button class="ghost" onclick="editCustomer('${c['客戶代碼']}')">編輯</button>
   <button class="ghost" onclick="mergeCustomer('${c['客戶代碼']}')">合併到…</button>
@@ -101,7 +102,7 @@ function render(){const m=document.getElementById('main');
 
  else if(tab==='analytics'){
   const dates=data.orders.map(o=>String(o['出貨日期']).slice(0,10)).filter(Boolean).sort();
-  if(!aFrom)aFrom=dates[0]||new Date().toISOString().slice(0,10);
+  if(!aFrom){const _d=new Date();aFrom=dates[0]||(_d.getFullYear()+'-'+String(_d.getMonth()+1).padStart(2,'0')+'-'+String(_d.getDate()).padStart(2,'0'))}
   if(!aTo)aTo=dates[dates.length-1]||aFrom;
   const os=data.orders.filter(o=>{const d=String(o['出貨日期']).slice(0,10);return d>=aFrom&&d<=aTo});
   const ids=new Set(os.map(o=>String(o['訂單編號'])));
@@ -197,7 +198,7 @@ function editOrder(id){const ds=data.details.filter(d=>String(d['訂單編號'])
   `<div style="display:flex;gap:6px;align-items:center"><span style="flex:1">${esc(d['品項'])}</span>
    <input id="oe-q-${id}-${i}" type="number" step="0.5" min="0" value="${esc(d['數量'])}" style="width:80px">
    <span>${esc(d['單位'])}</span></div>`).join('')
-  +`<button class="act" onclick="saveOrderEdit('${id}')">儲存修改</button>
+  +`<button class="act" onclick="saveOrderEdit('${id}')">儲存修改</button><button class="ghost" onclick="document.getElementById('oe-${id}').innerHTML=''">取消編輯</button>
     <div class="sub">數量填 0 表示移除該品項</div>`;
  window._oeItems=ds}
 function saveOrderEdit(id){const items=window._oeItems.map((d,i)=>({
